@@ -196,7 +196,7 @@ in
   systemd.services."tailscale-watchdog" = {
     description = "Probe tailscale reachability; diagnose + recover on failure (flaky-link watchdog)";
     after = [ "tailscaled.service" "network-online.target" ];
-    wants = [ "tailscaled.service" ];
+    wants = [ "tailscaled.service" "network-online.target" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = watchdog;

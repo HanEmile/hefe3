@@ -43,9 +43,8 @@ if [ -f "$RESULTS" ]; then
   say "fleet report $(date +%F): nightly upgrade -> $DEP_OK/$TOTAL deployed ok (pin $PIN, finished $FIN)"
   [ -n "$DEP_FAIL" ] && say "  deploy FAILED: $DEP_FAIL"
   [ -n "$REB_FAIL" ] && say "  reboot/unlock FAILED: $REB_FAIL"
-  if jq -e '.lampadas_self.rebooted == "yes"' "$RESULTS" >/dev/null 2>&1; then
-    say "  lampadas rebooted itself at $(jq -r .lampadas_self.at "$RESULTS") (and is obviously back - you're reading this)"
-  fi
+  # lampadas never reboots in fleet-self-upgrade; kernel changes there need
+  # a manual, attended reboot and are logged in $STATE/last-run.log.
 else
   say "fleet report $(date +%F): no upgrade results found - did the 02:00 run fail to start?"
 fi
