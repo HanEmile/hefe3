@@ -919,6 +919,16 @@ in
     allowReboot = false;
   };
 
+  # Expected VEX condition mismatches: this host uses dhcpcd, Btrfs and the
+  # CIFS-backed storagebox. These acknowledgements silence only known eval
+  # warnings; dropped statements and their scan findings remain untouched.
+  nixosVex.acknowledgedConditions = [
+    "dhcpcd-not-running"
+    "fs-btrfs-not-mounted"
+    "fs-cifs-not-mounted"
+    "netfs-unused"
+  ];
+
   # needed by the fleet-upgrade deploy scripts (nix copy/nix command syntax);
   # off by default and absent here until 2026-11-03 when it killed 03:30
   nix.settings.experimental-features = [ "nix-command" "flakes" ];

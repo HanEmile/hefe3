@@ -344,7 +344,11 @@ only the statements that hold. Configs, not running systems.
   `nix-instantiate --eval --strict -A ops.nixos.<host>.config.nixosVex.dropped --system x86_64-linux`
   All conditions: `...config.nixosVex.conditions`.
 - Failing conditions also print **warnings at eval time** during normal
-  deploys/builds, so triage debt surfaces without running a scan.
+  deploys/builds, so triage debt surfaces without running a scan. Deliberate,
+  already-reviewed mismatches can be listed in a host's
+  `nixosVex.acknowledgedConditions`; this silences only those warnings, while
+  their statements stay dropped and findings remain visible in scans. New
+  unacknowledged mismatches still warn.
 - **Strict mode**: set `nixosVex.strict = true;` in a host config to make
   eval fail when a condition stops holding (e.g. after someone re-enables
   sshd password auth). Off by default fleet-wide.
@@ -370,8 +374,11 @@ Caveats:
   advisory, nothing gates deploys.
 - armv6l **BMCs get no feed** (feed is x86_64-only; they skip the module).
 - hefe-local statements (for CVEs/config the upstream feed doesn't cover)
-  can go in a per-host `nixosVex.feed` override or a hefe feed merged at
-  scan time — not built yet.
+  live in `ops/vex/local.openvex.json` and are passed to grype as a second
+  `--vex` document. Use these for reviewed distribution/package-identity
+  mismatches (for example, hefe's Go `syswatch` is not SafenSoft SysWatch).
+  Include evidence in each statement; do not suppress actual findings merely
+  because no fix is available yet.
 
 ## TLS / certs
 

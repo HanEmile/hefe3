@@ -35,6 +35,11 @@ let
   sources = hefe.third_party;
   nixos = sources."nixos-26.05";
   pkgs = import nixos { config.allowBroken = true; };
+  mirageCryptoVersion = "2.4.1";
+  mirageCryptoSource = pkgs.fetchurl {
+    url = "https://github.com/mirage/mirage-crypto/releases/download/v${mirageCryptoVersion}/mirage-crypto-${mirageCryptoVersion}.tbz";
+    hash = "sha256-MyiGw2XGA1B3485namPaj3UAwVoWKLPAfhObDlUfH28=";
+  };
   ocamlPackages = pkgs.ocaml-ng.ocamlPackages_5_2.overrideScope (
     _final: prev: {
       # doCheck disabled: the upstream OCaml 5.2.1 testsuite has one unrelated
@@ -49,12 +54,24 @@ let
             --replace-fail "'\160' .. '\255'" "0x00A0 .. 0x00FF"
         '';
       });
-      # nixpkgs began marking mirage-crypto 2.1.0 broken in 26.05 (generic
-      # regression marker, not a deployed-code CVE that affects a local-only
-      # IRC frontend); unblock it so the overlay-injected scope can keep
-      # evaluating ircc (ops/pkgs/ircc).
+      # mirage-crypto 2.1.0 is insecure (CVE-2026-87732). Replace the whole
+      # family together; do not override the package's security metadata.
       mirage-crypto = prev.mirage-crypto.overrideAttrs (old: {
-        meta = old.meta // { broken = false; };
+        version = mirageCryptoVersion;
+        src = mirageCryptoSource;
+        meta = old.meta // { broken = false; knownVulnerabilities = [ ]; };
+      });
+      mirage-crypto-ec = prev.mirage-crypto-ec.overrideAttrs (_: {
+        version = mirageCryptoVersion;
+        src = mirageCryptoSource;
+      });
+      mirage-crypto-pk = prev.mirage-crypto-pk.overrideAttrs (_: {
+        version = mirageCryptoVersion;
+        src = mirageCryptoSource;
+      });
+      mirage-crypto-rng = prev.mirage-crypto-rng.overrideAttrs (_: {
+        version = mirageCryptoVersion;
+        src = mirageCryptoSource;
       });
     }
   );

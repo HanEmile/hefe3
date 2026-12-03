@@ -1,0 +1,138 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json",
+  "author": "hefe3 fleet maintainers",
+  "timestamp": "2026-11-17T00:00:00Z",
+  "last_updated": "2026-11-17T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2018-13013-syswatch",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-13013",
+        "name": "CVE-2018-13013"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/syswatch"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "CVE-2018-13013 applies to SafenSoft's proprietary Windows SysWatch msiexec service before 4.4.9. hefe3's pkg:nix/syswatch is an unrelated Go IRC host-monitoring daemon built from ops/pkgs/syswatch; it contains neither SafenSoft code nor msiexec.",
+      "status_notes": "False-positive package-name/CPE collision reported by the Nix SBOM cataloger, not a vulnerable bundled component."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2018-13014-syswatch",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-13014",
+        "name": "CVE-2018-13014"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/syswatch"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "CVE-2018-13014 applies to recoverable passwords in SafenSoft's proprietary Windows SysWatch settings database before 4.4.2. hefe3's pkg:nix/syswatch is an unrelated Go IRC host-monitoring daemon built from ops/pkgs/syswatch; it does not contain the affected product or settings database.",
+      "status_notes": "False-positive package-name/CPE collision reported by the Nix SBOM cataloger, not a vulnerable bundled component."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2022-0543-redis",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2022-0543",
+        "name": "CVE-2022-0543"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/redis"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "CVE-2022-0543 is explicitly a Debian-specific packaging flaw caused by Redis dynamically loading Debian's system Lua library. The nixpkgs Redis build does not contain that Debian packaging change or system-Lua sandbox escape.",
+      "status_notes": "Distribution mismatch, not an upstream Redis vulnerability present in nixpkgs."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2022-3734-redis",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2022-3734",
+        "name": "CVE-2022-3734"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/redis"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "CVE-2022-3734 concerns an uncontrolled search path in dbghelp.dll on an unofficial Windows port or fork of Redis. The official Redis release is not affected. NixOS builds the official Unix source and ships no Windows dbghelp.dll.",
+      "status_notes": "Wrong operating system and unofficial component; not present in the nixpkgs Redis build."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2010-1236-flock",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2010-1236",
+        "name": "CVE-2010-1236"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/flock"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "This CVE concerns WebKit in Flock Browser 3.x before 3.0.0.4112. The small Go IRC bot shipped as pkg:nix/flock by hefe3 is unrelated and ships neither Flock Browser nor WebKit.",
+      "status_notes": "False-positive package-name collision."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2010-3262-flock",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2010-3262",
+        "name": "CVE-2010-3262"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/flock"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "This CVE concerns RSS-feed XSS in Flock Browser 3.x before 3.0.0.4114. The small Go IRC bot shipped as pkg:nix/flock by hefe3 is unrelated and is not the Flock Browser.",
+      "status_notes": "False-positive package-name collision."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2024-9410-ada",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2024-9410",
+        "name": "CVE-2024-9410"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/ada"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "CVE-2024-9410 concerns the proprietary Ada.cx customer-service platform's Sentry configuration. pkg:nix/ada identifies the Ada/GNAT language toolchain, not Ada.cx, and contains none of that service or configuration.",
+      "status_notes": "False-positive package-name collision."
+    },
+    {
+      "@id": "https://github.com/HanEmile/hefe3/blob/main/ops/vex/local.openvex.json#CVE-2013-4577-grub",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2013-4577",
+        "name": "CVE-2013-4577"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/grub"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "CVE-2013-4577 applies specifically to a Debian patch that made grub.cfg world-readable and exposed password hashes. The nixpkgs GNU GRUB build does not include that Debian patch.",
+      "status_notes": "Distribution-specific patch mismatch rather than an upstream GNU GRUB flaw."
+    }
+  ]
+}

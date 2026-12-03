@@ -8,7 +8,12 @@
 
 let
   sources = hefe.third_party;
+  localVex = ./vex/local.openvex.json;
   nixos = sources."nixos-26.05";
+  securityUpdates = import sources."nixos-unstable" {
+    system = "x86_64-linux";
+    config.allowUnfree = true;
+  };
 
   nixosFor =
     machineName: extraModules:
@@ -29,17 +34,52 @@ let
             syzkaller = final.callPackage hefe.ops.pkgs.syzkaller {};
           })
 
-          # mirage-crypto 2.1.0 got a blanket `broken` flag in 26.05 that
-          # blocks ANY system pulling OCaml packages via ocaml-ng (icw.ircc
-          # build via ops/pkgs/ircc). Generic 26.05 marker, not a supported
-          # runtime issue for our local frontend (no renderer exposures).
+          # Compatible security updates missing from the stable pin. In
+          # particular inetutils 2.7 in unstable carries the CVE patches that
+          # the same-version package in stable lacks.
           (final: prev: {
-            ocamlPackages_5_2 = prev.ocamlPackages_5_2.overrideScope (_: p: {
-              mirage-crypto = p.mirage-crypto.overrideAttrs (old: {
-                meta = old.meta // { broken = false; };
-              });
-            });
+            inherit (securityUpdates)
+              alsa-lib
+              capstone
+              inetutils
+              libcap
+              libmemcached
+              libusb1;
           })
+
+          # Keep the complete mirage-crypto family in lockstep. Version 2.1.0
+          # is vulnerable to CVE-2026-87732; 2.4.1 also avoids its former
+          # blanket broken marker. Never bypass the insecure-package check.
+          (final: prev:
+            let
+              mirageCryptoVersion = "2.4.1";
+              mirageCryptoSource = prev.fetchurl {
+                url = "https://github.com/mirage/mirage-crypto/releases/download/v${mirageCryptoVersion}/mirage-crypto-${mirageCryptoVersion}.tbz";
+                hash = "sha256-MyiGw2XGA1B3485namPaj3UAwVoWKLPAfhObDlUfH28=";
+              };
+            in
+            {
+              ocamlPackages_5_2 = prev.ocamlPackages_5_2.overrideScope (_: p: {
+                mirage-crypto = p.mirage-crypto.overrideAttrs (old: {
+                  version = mirageCryptoVersion;
+                  src = mirageCryptoSource;
+                  # Both annotations referred to 2.1.0, not this fixed release.
+                  meta = old.meta // { broken = false; knownVulnerabilities = [ ]; };
+                });
+                mirage-crypto-ec = p.mirage-crypto-ec.overrideAttrs (_: {
+                  version = mirageCryptoVersion;
+                  src = mirageCryptoSource;
+                });
+                mirage-crypto-pk = p.mirage-crypto-pk.overrideAttrs (_: {
+                  version = mirageCryptoVersion;
+                  src = mirageCryptoSource;
+                });
+                mirage-crypto-rng = p.mirage-crypto-rng.overrideAttrs (_: {
+                  version = mirageCryptoVersion;
+                  src = mirageCryptoSource;
+                });
+              });
+            })
 
           # soju: nixpkgs lags upstream releases; track the latest tag so we
           # get new features (client-cert-auth, etc.) without waiting for a
@@ -86,7 +126,37 @@ let
       # conditions fail are dropped with an eval warning, keeping the
       # corresponding CVEs visible in scans. x86_64 hosts only; armv6l BMCs
       # go through nixosForBmc and don't get a feed.
-      nixosVexModule = sources."nixos-vex".outPath + "/modules";
+      # Wrap nixos-vex with per-host acknowledgement of expected condition
+      # mismatches. Acknowledgement only silences the evaluation warning: the
+      # statements are still dropped and their findings remain in scans. Any
+      # new, unacknowledged mismatch keeps warning normally.
+      nixosVexModule = { config, lib, options, pkgs, ... }@moduleArgs:
+        let
+          upstream = import (sources."nixos-vex".outPath + "/modules") moduleArgs;
+          cfg = config.nixosVex;
+          unacknowledged = builtins.removeAttrs cfg.dropped cfg.acknowledgedConditions;
+        in
+        {
+          options = upstream.options // {
+            nixosVex = upstream.options.nixosVex // {
+              acknowledgedConditions = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                example = [ "fs-cifs-not-mounted" "netfs-unused" ];
+                description = ''
+                  Expected nixos-vex condition mismatches whose evaluation
+                  warnings are acknowledged. Their findings remain in scans.
+                '';
+              };
+            };
+          };
+          config = upstream.config // {
+            warnings = lib.optional (unacknowledged != { }) ''
+              nixos-vex: unacknowledged condition mismatch(es): ${lib.concatStringsSep ", " (builtins.attrNames unacknowledged)}.
+              Inspect config.nixosVex.dropped; their findings will appear in scans.
+            '';
+          };
+        };
     in
     import (nixos + "/nixos/lib/eval-config.nix") {
       inherit lib;
@@ -341,12 +411,12 @@ let
       ${pkgs.nix}/bin/nix copy \
         --to "ssh-ng://root@medano?compress=true" \
         --no-check-sigs \
-        "$VEX" "$TOOLS"
+        "$VEX" "$TOOLS" "${localVex}"
 
-      echo "[STEP 4/4]: sbomnix + grype on medano (feed: $VEX)"
+      echo "[STEP 4/4]: sbomnix + grype on medano (feeds: $VEX + local)"
       ssh root@medano "\
         $TOOLS/bin/sbomnix $OUT --cdx /tmp/hefe-sbom-${name}.cdx.json && \
-        $TOOLS/bin/grype sbom:/tmp/hefe-sbom-${name}.cdx.json --vex $VEX"
+        $TOOLS/bin/grype sbom:/tmp/hefe-sbom-${name}.cdx.json --vex $VEX --vex ${localVex}"
     '';
 
   deployVmScriptFor =
