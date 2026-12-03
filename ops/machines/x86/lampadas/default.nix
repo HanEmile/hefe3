@@ -137,7 +137,6 @@ in
       systemd-boot.enable = true;
       efi.canTouchEfiVariables = true;
     };
-    kernelParams = [ "ip=dhcp" ];
     kernelModules = [
       # fan speed modules, detected using `sensors-detect`
       "coretemp"
@@ -170,10 +169,64 @@ in
     '';
 
     initrd = {
-      # Scripted initrd: the remote-unlock flow below uses network.postCommands
-      # + a cryptsetup-askpass shell, neither supported by systemd stage-1
-      # (the default since 26.05). Matches medano/lernaeus.
-      systemd.enable = false;
+      # Systemd stage 1 is required from NixOS 26.11 onwards. Networking uses
+      # systemd-networkd rather than the scripted initrd's `ip=dhcp` support.
+      systemd = {
+        enable = true;
+        network = {
+          enable = true;
+          networks."10-dhcp" = {
+            matchConfig.Name = [ "en*" "eth*" ];
+            networkConfig.DHCP = "ipv4";
+          };
+        };
+        contents."/etc/medano_pull_known_hosts".source = pkgs.writeText "medano-pull-known-hosts" ''
+          95.217.35.60 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDo2MqY7BD6rd/L3UURx/2kTuHMC7V7WmW74bCsejChq
+        '';
+        storePaths = [ "${pkgs.systemd}/lib/systemd/systemd-reply-password" ];
+
+        # Answer systemd-cryptsetup password requests with the passphrase
+        # pulled from medano. This replaces scripted initrd's /crypt-ramfs
+        # protocol with systemd's ask-password protocol. The service keeps
+        # running until switch-root; manual console and SSH entry still work.
+        services.initrd-pull = {
+          description = "Pull LUKS passphrase from medano and answer initrd password requests";
+          wantedBy = [ "initrd.target" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          before = [ "initrd-switch-root.target" ];
+          path = [ pkgs.openssh pkgs.coreutils pkgs.gnused ];
+          script = ''
+            PASS=
+            while :; do
+              for ask in /run/systemd/ask-password/ask.*; do
+                [ -f "$ask" ] || continue
+                if [ -z "$PASS" ]; then
+                  if OUT=$(ssh -i /lampadas_initrd_pull_ed25519 \
+                    -o BatchMode=yes -o ConnectTimeout=8 \
+                    -o StrictHostKeyChecking=yes \
+                    -o UserKnownHostsFile=/etc/medano_pull_known_hosts \
+                    fleet-unlock-pull@95.217.35.60 2>&1); then
+                    PASS=$OUT
+                    echo "initrd-pull: fetched passphrase from medano"
+                  else
+                    rc=$?
+                    echo "initrd-pull: ssh to medano failed (rc=$rc): $OUT"
+                  fi
+                  [ "$PASS" = REPLACE_ME ] && PASS=
+                fi
+                if [ -n "$PASS" ] && [ -f "$ask" ]; then
+                  socket=$(sed -n 's/^Socket=//p' "$ask" | head -n 1)
+                  if [ -n "$socket" ] && printf '%s' "$PASS" | ${pkgs.systemd}/lib/systemd/systemd-reply-password 1 "$socket"; then
+                    echo "initrd-pull: answered password request $ask"
+                  fi
+                fi
+              done
+              sleep 2
+            done
+          '';
+        };
+      };
 
       # Initrd must use r8168 too, otherwise the blacklist below
       # leaves the NIC unbound at LUKS-unlock time and remote unlock
@@ -182,22 +235,10 @@ in
       # force-loads it before network comes up.
       availableKernelModules = [ "r8168" ];
       kernelModules = [ "r8168" ];
-      systemd.users.root.shell = "/bin/cryptsetup-askpass";
 
-      # initrd PULL unlock (2026-11-15): fetch our own LUKS passphrase from
-      # medano's forced-command fleet-unlock-pull user. The retired
-      # fleet-unlock-lampadas watcher on medano pushed to our TAILNET IP,
-      # which does not exist in initrd - it could never have worked.
-      # Outbound internet works in initrd; inbound does not. Private half of
-      # the pair lives on this box at /root/lampadas_initrd_pull_ed25519.
+      # Private half of the pull key lives only on this box. medano's MAIN
+      # sshd host key is pinned above; its initrd sshd has a different key.
       secrets."/lampadas_initrd_pull_ed25519" = "/root/lampadas_initrd_pull_ed25519";
-      extraUtilsCommands = ''
-        copy_bin_and_libs ${pkgs.openssh}/bin/ssh
-        mkdir -p $out/etc
-        # medano's MAIN sshd host key (initrd sshd on :2222 has a different
-        # one; if medano itself is in initrd we simply retry until it's up)
-        echo '95.217.35.60 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDo2MqY7BD6rd/L3UURx/2kTuHMC7V7WmW74bCsejChq' > $out/etc/medano_pull_known_hosts
-      '';
 
       network = {
         enable = true;
@@ -205,55 +246,10 @@ in
           enable = true;
           port = 22;
           hostKeys = [ "/initrd_ssh_host_key_ed25519" ];
-          authorizedKeys = emile_keys;
+          # systemctl default runs systemd-tty-ask-password-agent --watch
+          # while waiting for boot, and reports failed units on problems.
+          authorizedKeys = map (key: ''command="systemctl default" ${key}'') emile_keys;
         };
-        postCommands = ''
-          echo 'cryptsetup-askpass' > /root/.profile
-
-          # Background: watch for LUKS prompts and answer them from medano.
-          # Feeds /crypt-ramfs exactly like cryptsetup-askpass does (rm the
-          # device marker, then write the passphrase). Manual entry via
-          # console or initrd sshd keeps working in parallel.
-          #
-          # 2026-11-16 lessons from the 6h stuck-at-LUKS incident:
-          #  - run until stage-2 takes over, not for 10min: after 150*4s
-          #    the loop silently died and nobody ever fed a prompt again
-          #  - never hide ssh errors behind 2>/dev/null: nothing reached
-          #    medano's sshd all night and there was NOTHING to debug
-          (
-            PASS=
-            while :; do
-              # /mnt-root is mounted right before stage-1 hands over to
-              # stage-2; switch_root would kill us anyway, this is just tidy
-              grep -qw /mnt-root /proc/mounts && exit 0
-              if [ -e /crypt-ramfs/device ]; then
-                dev=$(cat /crypt-ramfs/device)
-                if [ -z "$PASS" ]; then
-                  OUT=$(ssh -i /lampadas_initrd_pull_ed25519 \
-                    -o BatchMode=yes -o ConnectTimeout=8 \
-                    -o StrictHostKeyChecking=yes \
-                    -o UserKnownHostsFile=/etc/medano_pull_known_hosts \
-                    fleet-unlock-pull@95.217.35.60 2>&1)
-                  rc=$?
-                  if [ $rc -eq 0 ]; then
-                    PASS=$OUT
-                    echo "initrd-pull: fetched passphrase for $dev from medano"
-                  else
-                    echo "initrd-pull: ssh to medano failed (rc=$rc): $OUT"
-                  fi
-                  [ "$PASS" = REPLACE_ME ] && PASS=
-                fi
-                if [ -n "$PASS" ] && [ -e /crypt-ramfs/device ] \
-                   && [ "$(cat /crypt-ramfs/device)" = "$dev" ]; then
-                  rm /crypt-ramfs/device
-                  echo -n "$PASS" > /crypt-ramfs/passphrase
-                  echo "initrd-pull: fed passphrase for $dev (from medano)"
-                fi
-              fi
-              sleep 4
-            done
-          ) &
-        '';
       };
       luks.devices = {
         # unsure why luksdata1 is recognized and added to the
