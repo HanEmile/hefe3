@@ -50,15 +50,33 @@
 
   # immich 2.7.5 (nixos-26.05) is marked insecure (CVE-2026-53662 Critical,
   # CVE-2026-59258, CVE-2026-105764 High - 2026-10-12 VEX scan), so take
-  # 3.1.0 from the pinned nixos-unstable instead. Overrides services.immich
-  # .package (default follows pkgs.immich); the module runs the package's
-  # bundled machine-learning component, so server and ML stay in lockstep.
+  # 3.4.2 from a recent nixos-unstable snapshot instead. Keep a separate pin
+  # so Immich updates don't also change the fleet-wide security-update packages.
+  # Overrides services.immich.package (default follows pkgs.immich); the module
+  # runs the package's bundled ML component, so server and ML stay in lockstep.
   nixpkgs.overlays = [
-    (final: prev: {
-      immich = (import hefe.third_party."nixos-unstable" {
-        system = prev.stdenv.hostPlatform.system;
-      }).immich;
-    })
+    (final: prev:
+      let
+        immichPkgs = import hefe.third_party."nixos-immich" {
+          system = prev.stdenv.hostPlatform.system;
+        };
+        # This 4 GiB, CPU-only VM runs out of memory when 3.4.2 prepares the
+        # OpenVINO CLIP graphs. Prefer the regular ONNX CPU provider instead.
+        immichMl = immichPkgs.immich-ml.overridePythonAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace immich_ml/models/constants.py \
+              --replace-fail '    "OpenVINOExecutionProvider",' ""
+          '';
+          disabledTests = (old.disabledTests or [ ]) ++ [
+            "test_sets_openvino_provider_if_available"
+          ];
+        });
+      in
+      {
+        immich = immichPkgs.immich.overrideAttrs (old: {
+          passthru = old.passthru // { machine-learning = immichMl; };
+        });
+      })
   ];
 
   services.immich = {

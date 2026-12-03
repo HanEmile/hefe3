@@ -523,7 +523,11 @@ in
 
     immich = {
       enable = true;
-      package = pkgs-unstable.immich;
+      # Use Immich's dedicated pin; the shared unstable pin provides older
+      # fleet-wide security updates and still carries 3.1.0.
+      package = (import hefe.third_party."nixos-immich" {
+        system = pkgs.stdenv.hostPlatform.system;
+      }).immich;
       secretsFile = config.age.secrets.immich_secrets_file.path;
       accelerationDevices = null;
       mediaLocation = "/data/private/immich";
