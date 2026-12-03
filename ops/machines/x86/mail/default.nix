@@ -59,7 +59,11 @@
 
   services = {
     openssh.enable = true;
-    openssh.settings.PermitRootLogin = "prohibit-password";
+    openssh.settings = {
+      PermitRootLogin = "prohibit-password";
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+    };
 
     # nginx was implicitly enabled by the mailserver module's (now removed)
     # acme-nginx scheme; enable it explicitly as it serves the ACME
