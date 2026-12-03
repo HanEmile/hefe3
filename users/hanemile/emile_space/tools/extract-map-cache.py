@@ -60,6 +60,8 @@ OVERRIDES = {
     (40.71, -74.01): "new-york",         # New York City
     (48.65, -122.82): "washington",      # Orcas / San Juan Islands
     (36.17, -115.15): "nevada",          # Las Vegas
+    (22.76, 121.15): "taiwan",           # Taitung
+    (23.99, 121.62): "taiwan",           # Hualien
 }
 
 # feature classes the renderer draws (mirror of the Overpass query /
