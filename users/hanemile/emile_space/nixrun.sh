@@ -16,10 +16,14 @@ stale() {
   [ ! -f "$STAMP" ] && return 0
   [ shell.nix -nt "$STAMP" ] && return 0
   [ nixrun.sh -nt "$STAMP" ] && return 0
-  # a nix gc may have killed the cached store paths: spot-check the first
-  # PATH entry, fall back to regeneration when it vanished
-  first_path=$(grep '^PATH=' "$STAMP" | head -1 | cut -d= -f2- | cut -d: -f1)
-  [ ! -d "$first_path" ] && return 0
+  # a nix gc may have killed any of the cached store paths: check all
+  # Nix-built PATH entries, not just the first one
+  local path
+  while IFS= read -r path; do
+    case "$path" in
+      /nix/store/*) [ ! -d "$path" ] && return 0 ;;
+    esac
+  done < <(grep '^PATH=' "$STAMP" | head -1 | cut -d= -f2- | tr ':' '\n')
   return 1
 }
 
