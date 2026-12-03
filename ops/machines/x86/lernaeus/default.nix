@@ -45,7 +45,10 @@
     domain = "home.arpa."; # RFC 8375, matches lampadas
     search = [ "home.arpa" ];
 
-    useDHCP = lib.mkDefault true;
+    # NetworkManager handles both wired DHCP and Wi-Fi, with nm-applet in
+    # the Sway tray for selecting hotspots. The initrd has its own DHCP.
+    useDHCP = lib.mkDefault false;
+    networkmanager.enable = true;
 
     nameservers = [
       "8.8.8.8"
@@ -98,6 +101,7 @@
             "input"
             "audio"
             "gamemode"
+            "networkmanager"
           ];
           # Local-console password (yescrypt hash of a known passphrase).
           # Committing the hash here is acceptable for THIS box because:

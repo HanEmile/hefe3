@@ -175,6 +175,11 @@ in
           };
         }
       ];
+
+      startup = [
+        { command = "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"; }
+        { command = "${pkgs.pasystray}/bin/pasystray"; }
+      ];
     };
   };
 
@@ -235,6 +240,8 @@ in
     gammastep
     wtype
     wayland-utils
+    networkmanagerapplet # nm-applet / Wi-Fi hotspot selection in the Sway tray
+    pasystray # volume control in the Sway tray (PipeWire/PulseAudio)
     jq # JSON querying (swaymsg -t get_outputs, general use)
   ];
 }
