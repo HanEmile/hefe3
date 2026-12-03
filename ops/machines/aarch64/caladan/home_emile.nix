@@ -7,6 +7,53 @@ let
   # ~/.config/opencode is read unchanged/migrated by the v2 client; see
   # https://opencode.ai/v2/docs/migrate-v1/
   opencode = unstable.callPackage hefe.ops.pkgs.opencode2 { };
+
+  # mpv 0.42.0 fixes the macOS 27 CoreAudio initialization failure and stale
+  # hotplug-listener crash. Keep this update and its newer libplacebo local to
+  # mpv rather than changing the rest of the nixos-unstable package set.
+  mpvPkgs = unstable.extend (final: prev: {
+    libplacebo = prev.libplacebo.overrideAttrs (old: rec {
+      version = "7.387.0";
+      src = prev.fetchFromGitLab {
+        domain = "code.videolan.org";
+        owner = "videolan";
+        repo = "libplacebo";
+        tag = "v${version}";
+        hash = "sha256-PYi21y7uAZUsbn9nqn4ZP8QB9iQ9pRvnIKdOtG0WeIw=";
+      };
+    });
+
+    mpv-unwrapped = prev.mpv-unwrapped.overrideAttrs (old: rec {
+      version = "0.42.0";
+      src = prev.fetchFromGitHub {
+        owner = "mpv-player";
+        repo = "mpv";
+        tag = "v${version}";
+        hash = "sha256-kOVHFAuwGpV+Zz04FnzvjPq2tmEpvSDkHWUXoinEeSQ=";
+      };
+
+      # Keep in sync with the 0.42.0 expression in nixpkgs: the configuration
+      # string format changed, and libcurl is now an explicit feature.
+      postPatch = prev.lib.concatStringsSep "\n" [
+        ''
+          substituteInPlace meson.build \
+            --replace-fail "conf_data.set_quoted('CONFIGURATION', meson.build_options().strip().replace('\\\\', '\\\\\\\\'))" \
+                           "conf_data.set_quoted('CONFIGURATION', '<omitted>')"
+        ''
+        ''
+          pushd TOOLS
+          mv mpv_identify.sh mpv_identify
+          patchShebangs *.py *.sh
+          mv mpv_identify mpv_identify.sh
+          popd
+        ''
+      ];
+      mesonFlags = old.mesonFlags ++ [ (prev.lib.mesonEnable "libcurl" true) ];
+      buildInputs = old.buildInputs ++ [ prev.curl ];
+    });
+
+    mpv = prev.mpv.override { mpv-unwrapped = final.mpv-unwrapped; };
+  });
 in
 {
   home = {
@@ -259,7 +306,7 @@ in
     imagemagick
     ffmpeg
     exiftool
-    unstable.mpv
+    mpvPkgs.mpv
     # Moonlight game-streaming client (pairs with Sunshine on lernaeus).
     # Declarative replacement for the former `brew install --cask moonlight`.
     unstable.moonlight-qt
@@ -424,6 +471,9 @@ in
 
     # games
     (pkgs.callPackage hefe.ops.pkgs.cataclysm { })
+    # Official Mojang launcher. Its core self-updates under
+    # ~/Library/Application Support/minecraft, outside the app bundle.
+    (pkgs.callPackage (hefe.path + "/ops/pkgs/minecraft-client/package.nix") { })
     # irssi config in ~/.irssi/config (kept out of the repo: it carries the
     # soju bouncer password)
     irssi
