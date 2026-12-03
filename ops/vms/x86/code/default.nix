@@ -34,7 +34,13 @@ in
   # Sandboxed coding-agent box, attached to the isolated "code" bridge
   # (virbr3 on medano, 192.168.35.0/24). Outbound internet works via NAT;
   # east-west access into virbr0/virbr1/virbr2 is dropped on medano, so an
-  # agent gone rogue can't reach the other VMs or medano's services.
+  # agent gone rogue can't reach the other VMs or medano's services. The one
+  # narrow exception is the Polymarket alert bot: medano permits TCP 6697 to
+  # naraj only, and this hosts entry avoids public-IP NAT hairpinning while
+  # preserving the IRC domain for certificate validation and SNI.
+  networking.hosts = {
+    "${hefe.ops.ipam.default.naraj.v4}" = [ "irc.emile.space" ];
+  };
 
   # agents drive nix themselves (nix build/develop in throwaway worktrees)
   nix.settings.experimental-features = [ "nix-command" "flakes" ];

@@ -63,7 +63,8 @@ remote x86_64 builder.
 Tailnet domain is `pinto-pike.ts.net`. Full IPAM in
 `ops/ipam/default.nix` (default bridge, `private`, `rou`, `code`, and
 `tailscale` namespaces). The `code` bridge (virbr3, 192.168.35.0/24) is
-the isolated sandbox net: NAT outbound, east-west blocked on medano.
+the isolated sandbox net: NAT outbound, east-west blocked on medano except
+for a narrowly allowed IRC flow to naraj:6697 for the Polymarket alert bot.
 
 ## Repo layout
 
