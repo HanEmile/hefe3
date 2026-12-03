@@ -6,6 +6,7 @@ let
   vmSubnet = "192.168.75.0/24";
 
   ircBouncerPort = 6697;
+  geminiPort = 1965;
 
   # ---------- declarative NAT/forward topology ----------
   # Single source of truth for both the iptables rules and the dashboard
@@ -41,6 +42,15 @@ let
       proto = "tcp";
       dport = ircBouncerPort;
       dest  = "${narajVMip}:${toString ircBouncerPort}";
+      hairpin = true;
+      snatReturn = true;
+    }
+    {
+      name = "gemini";
+      desc = "Public Gemini capsule (Agate) on naraj";
+      proto = "tcp";
+      dport = geminiPort;
+      dest  = "${narajVMip}:${toString geminiPort}";
       hairpin = true;
       snatReturn = true;
     }
@@ -149,6 +159,11 @@ in
           proto = "tcp";
           sourcePort = ircBouncerPort;
         }
+        {
+          destination = "${narajVMip}:${toString geminiPort}";
+          proto = "tcp";
+          sourcePort = geminiPort;
+        }
         # Kubo swarm on the nomos VM (192.168.75.17) — tcp + quic. The VM
         # announces these public addrs via services.nomos.ipfs.announce so
         # published Trust Anchor state is dialable from the public DHT.
@@ -192,6 +207,7 @@ in
             80 # http
             443 # https
             ircBouncerPort # irc
+            geminiPort # gemini
           ];
           allowedUDPPorts = [
           ];
@@ -287,6 +303,8 @@ in
           || ${pkgs.iptables}/bin/ip6tables -I INPUT 1 -i virbr0 -p tcp --dport 443 -j ACCEPT
         ${pkgs.iptables}/bin/ip6tables -C INPUT -i virbr0 -p tcp --dport 6697 -j ACCEPT 2>/dev/null \
           || ${pkgs.iptables}/bin/ip6tables -I INPUT 1 -i virbr0 -p tcp --dport 6697 -j ACCEPT
+        ${pkgs.iptables}/bin/ip6tables -C INPUT -i virbr0 -p tcp --dport ${toString geminiPort} -j ACCEPT 2>/dev/null \
+          || ${pkgs.iptables}/bin/ip6tables -I INPUT 1 -i virbr0 -p tcp --dport ${toString geminiPort} -j ACCEPT
         ${pkgs.iptables}/bin/ip6tables -t nat -C PREROUTING -i eno1 -p tcp --dport 80 -j DNAT \
           --to-destination [2a01:4f9:2b:2d45::2]:80 2>/dev/null \
           || ${pkgs.iptables}/bin/ip6tables -t nat -I PREROUTING -i eno1 -p tcp --dport 80 -j DNAT \
@@ -299,6 +317,10 @@ in
           --to-destination [2a01:4f9:2b:2d45::2]:6697 2>/dev/null \
           || ${pkgs.iptables}/bin/ip6tables -t nat -I PREROUTING -i eno1 -p tcp --dport 6697 -j DNAT \
             --to-destination [2a01:4f9:2b:2d45::2]:6697
+        ${pkgs.iptables}/bin/ip6tables -t nat -C PREROUTING -i eno1 -p tcp --dport ${toString geminiPort} -j DNAT \
+          --to-destination [2a01:4f9:2b:2d45::2]:${toString geminiPort} 2>/dev/null \
+          || ${pkgs.iptables}/bin/ip6tables -t nat -I PREROUTING -i eno1 -p tcp --dport ${toString geminiPort} -j DNAT \
+            --to-destination [2a01:4f9:2b:2d45::2]:${toString geminiPort}
         # (no v4-style SNAT needed - replies route back through it default)
         # Remove all existing custom FORWARD rules for virbr0
         iptables -D FORWARD -i eno1 -o virbr0 -j ACCEPT 2>/dev/null || true

@@ -9,13 +9,14 @@ in
    ./hardware-configuration.nix
     (import ../vm-base.nix { vmhost="medano"; } { inherit hefe pkgs; })
     ../modules/healthProbes.nix
+    ../../../modules/emile-space-gemini
   ];
 
   networking.hostName = "naraj";
   system.stateVersion = "25.05";
 
   # naraj is the fleet's public ingress: TLS termination + reverse proxy +
-  # ACME. medano DNATs eno1:80,443 to naraj:80,443.
+  # ACME. medano DNATs eno1:80,443 and Gemini:1965 to naraj.
   # 6697 is the native irc port
   networking.firewall.interfaces."enp1s0".allowedTCPPorts = [ 80 443 6697 ];
 
@@ -53,6 +54,10 @@ in
     acceptTerms = true;
     defaults.email = "letsencrypt@emile.space";
   };
+
+  # Public Gemini capsule, converted from the same static HTML tree as nginx.
+  # medano forwards TCP/1965 here; Agate keeps its own long-lived TOFU cert.
+  services.emile-space-gemini.enable = true;
 
   services.nginx = {
     enable = true;

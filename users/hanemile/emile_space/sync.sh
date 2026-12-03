@@ -17,4 +17,7 @@ echo "[ ] syncing ..."
 # shellcheck disable=SC2086
 time rsync $RSYNC_FLAGS output/ root@naraj:/var/www/emile.space/
 ssh root@naraj chmod -R +r /var/www/emile.space/*
+
+echo "[ ] refreshing Gemini capsule ..."
+ssh root@naraj systemctl start emile-space-gemini.service
 echo "[+] done syncing"

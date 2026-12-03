@@ -25,7 +25,7 @@ remote x86_64 builder.
 
 | VM          | Role                                | Public v4       | Tailscale v4      | Config                                          |
 |-------------|-------------------------------------|-----------------|-------------------|-------------------------------------------------|
-| naraj       | TLS-terminating reverse proxy       | (DNAT via med.) | (tailnet)         | `ops/vms/x86/naraj/`                            |
+| naraj       | Reverse proxy + Agate Gemini capsule | (DNAT via med.) | (tailnet)         | `ops/vms/x86/naraj/`                            |
 | auth        | Authelia SSO                        | - | (tailnet)         | `ops/vms/x86/auth/`                             |
 | md          | HedgeDoc                            | - | (tailnet)         | `ops/vms/x86/md/`                               |
 | git         | Forgejo / git hosting               | - | (tailnet)         | `ops/vms/x86/git/`                              |
@@ -254,7 +254,7 @@ Hetzner). Internally:
 
 (`code` lives on its own isolated virbr3 sandbox, see above)
 
-- All public 80/443 → `naraj` (192.168.75.2) via PREROUTING DNAT
+- Public 80/443 and Gemini TCP/1965 → `naraj` (192.168.75.2) via PREROUTING DNAT
   declared in `ops/machines/x86/medano/networking.nix` (`natFlows`
   list). Same module generates `/etc/nat-flows.json` consumed by
   the status-board NAT viz.
@@ -384,6 +384,10 @@ Three patterns:
    `tailscaleCertRenew.hostnames = [ "arr.pinto-pike.ts.net" ];`.
    Module writes certs to `/var/lib/tailscale-certs/<host>.{crt,key}`
    (mode 0640, group `nginx`) and reloads nginx on renewal.
+4. **Gemini TOFU** - Agate generates and persists a long-lived self-signed
+   certificate for `gemini://emile.space/`; ACME is deliberately not used.
+   The conversion/serving module and validation queries are documented in
+   `ops/modules/emile-space-gemini/README.md`.
 
 ## Status board
 
@@ -461,5 +465,6 @@ Three patterns:
 | a host's VEX feed / vuln scan              | feed conditions come from the nixos-vex pin (`npins/sources.json`)       | `nix-build -A ops.nixos.<host>.scan && ./result/bin/scan`                         |
 | pinned upstream (nixpkgs, nixvirt, agenix) | `npins/sources.json` via `npins update <name>`                           | fleet rebuild as needed                                                            |
 | a user-side static site / personal project | `users/hanemile/...`                                                     | per-project; e.g. `nix-build -A users.hanemile.emile_space.deploy`                 |
+| emile.space Gemini conversion / Agate      | `ops/modules/emile-space-gemini/` + naraj and medano ingress             | redeploy naraj + medano; run the module's `check-output.sh`                       |
 | an agenix secret                           | `ops/secrets/<file>.age` via `ragenix --edit`                            | redeploy the consumer VM                                                           |
 | add a recipient for secrets                | `ops/secrets/secrets.nix`                                                | `cd ops/secrets && ragenix -r`, then redeploy affected VMs                         |
