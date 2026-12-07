@@ -45,6 +45,9 @@
   documentation.enable = false;
   documentation.man.enable = false;
   documentation.nixos.enable = false;
+  # nixos-generate-config is only needed during installation and pulls in
+  # bcachefs-tools/Clang, whose compiler-rt no longer builds for ARMv6.
+  system.tools.nixos-generate-config.enable = false;
   fonts.fontconfig.enable = false;
 
   zramSwap = {
