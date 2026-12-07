@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "status": "DRAFT-NO-AUTHORITY",
+  "workPackage": "WP-10-SSH-DEMO01",
+  "action": "activate",
+  "runId": "REPLACE-WITH-UNIQUE-WP10-RUN-ID",
+  "target": "demo01",
+  "revision": "REPLACE-WITH-OWNER-APPROVED-FULL-40-HEX-COMMIT",
+  "pinSha256": "REPLACE-WITH-SHA256-OF-COMMIT-CONTAINING-SOURCES-JSON",
+  "approvedBy": "UNASSIGNED-OWNER-IDENTITY",
+  "reference": "UNASSIGNED-OWNER-REVIEW-REFERENCE",
+  "allowTargetWrites": false,
+  "allowNightlyWrites": false,
+  "allowOtherTargets": false,
+  "allowSharedLockRemovalDuringFailure": false,
+  "architectureDecisions": {
+    "decisionReference": "repository owner explicit choices at 2026-12-07T15:04Z; no runtime permission implied",
+    "accountableOwner": "repository owner acting directly in this session",
+    "operator": "repository owner acting directly in this session",
+    "recoveryApprover": "repository owner acting directly in this session",
+    "controllerHost": "lampadas",
+    "classicalCompatibilityExperimentsRequested": true,
+    "mandatoryHybridRemainsSeparate": true
+  },
+  "baselineApproval": {
+    "approvedBy": "UNASSIGNED",
+    "reference": "UNASSIGNED",
+    "allowedEvidenceClass": "R-READ-ONLY-METADATA-ONLY",
+    "authorizedCommandClasses": [
+      "read-system-and-booted-closure-symlinks",
+      "read-sanitized-sshd-effective-config",
+      "read-sshd-service-state-and-socket-metadata",
+      "read-public-host-key-fingerprints",
+      "declare-current-controller-and-nightly-lock-state"
+    ],
+    "permitPrivateIdentityReads": false,
+    "permitDecryption": false,
+    "permitRuntimeNegotiationClaims": false
+  },
+  "ownerDecisions": {
+    "O-01": {
+      "accountableOwner": "repository owner acting directly in this session (architecture only)",
+      "operator": "repository owner acting directly in this session (architecture only)",
+      "recoveryContact": "repository owner acting directly in this session; actual recovery path UNVERIFIED",
+      "controllerHost": "lampadas (selected architecture; no runtime baseline or write authority)",
+      "controllerLockState": "same /var/lib/fleet path as lampadas nightly jobs required; actual state UNKNOWN"
+    },
+    "O-03": {
+      "operator": "UNASSIGNED",
+      "authorizedClientNames": [],
+      "eachClientBinaryVersion": "UNVERIFIED-UNSELECTED",
+      "discoveredCandidates": [
+        {
+          "id": "caladan-local-capability-candidate",
+          "platform": "aarch64-darwin",
+          "binary": "/usr/bin/ssh",
+          "version": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+          "capability": "Actual local -Q kex includes mlkem768x25519-sha256",
+          "evidenceClass": "B",
+          "evidence": "ops/tests/pqc/wp10-client-caladan-provenance.json",
+          "approvedForRuntime": false
+        }
+      ],
+      "knownHostsPath": "UNASSIGNED-PRE-EXISTING-OWNER-PATH",
+      "publicUserKeyFingerprint": "UNASSIGNED",
+      "allowedByO03": false,
+      "classicalCompatibilityProbe": false,
+      "onlyMlkemProbe": false,
+      "classicalExperimentsRequested": [
+        "curve25519-sha256-only-explicit-client-request"
+      ],
+      "allowClassicalFallback": false,
+      "maxFreshProbeLatencyOrRatio": "UNASSIGNED-AFTER-BASELINE",
+      "maxHandshakeBytesOrRatio": "UNASSIGNED-AFTER-BASELINE",
+      "observationStartUTC": "UNASSIGNED",
+      "observationEndUTC": "UNASSIGNED",
+      "abortThresholds": "MUST-BE-EXPLICIT-NOT-DEFAULTS"
+    },
+    "O-11": {
+      "canaryName": "MUST-BE-LITERAL-demo01",
+      "canaryApproved": false,
+      "dryRunOnly": true,
+      "maintenanceWindowUTC": "UNASSIGNED",
+      "nightlyFleetUpgradeDisposition": "UNASSIGNED",
+      "nightlyFleetSelfUpgradeDisposition": "UNASSIGNED",
+      "generationCanaryDisposition": "UNASSIGNED-ON-DEMO01-ONLY",
+      "selfRescueWatchdogDisposition": "UNASSIGNED-ON-DEMO01-ONLY",
+      "consoleAndUnaffectedPathVerifiedBy": "UNASSIGNED",
+      "autoRebootAllowed": false
+    }
+  },
+  "trustedDeployment": {
+    "mode": "WP10-STRICT-TRUST-V1",
+    "controllerHost": "lampadas",
+    "canaryHost": "demo01",
+    "knownHosts": "UNASSIGNED-PRE-EXISTING-LAMPADAS-PATH",
+    "identityFile": "UNASSIGNED-EXISTING-LAMPADAS-IDENTITY-PATH"
+  },
+  "requiredEvidence": {
+    "immutableArchiveOfReviewedCommit": "MISSING",
+    "reviewedTreeDeltaAndUntrackedManifest": "MISSING",
+    "demo01AndNarajStaticScopeProof": "docs/security/post-quantum-migration-status.local.md Phase 3.2",
+    "isolatedSshLab": "/nix/store/q8a1ngi54bxgh709wnpjkqgidvm1xz8y-vm-test-run-pqc-ssh-direct-and-proxyjump",
+    "isolatedTlsLabDocumentedButSeparateFromSshCanary": "/nix/store/p04cwypqfjqr0zlnw1svgi8l3d82ky6f-vm-test-run-pqc-nginx-openssl-http-and-stream",
+    "baselineMatchesSanitizedRuntimeMetadata": "MISSING",
+    "hybridProfileDifferentFromExistingBaseline": "UNKNOWN-UNTIL-BASELINE",
+    "freshDirectHybridProbe": "MISSING",
+    "freshProxyJumpHybridProbe": "MISSING",
+    "hostAndUserNegativeAuth": "MISSING",
+    "forbiddenKexDeclined": "MISSING",
+    "rollbackEvidence": "MISSING-OR-NOT-REQUIRED-BEFORE-MUTATION"
+  },
+  "bindingScope": {
+    "sshKexProfile": "ssh-kex-hybrid-v1-OR-OR-observation-only-if-already-supported-PENDING",
+    "sshHostKeysChanged": false,
+    "userKeysChanged": false,
+    "userKeyAlgorithmsChanged": false,
+    "knownHostsChanged": false,
+    "tlsStreamChanged": false,
+    "ageRecipientsChanged": false,
+    "cleanlinessGuard": "CANARY-FORBIDDEN-IF-WORKING-TREE-IS-DIRTY"
+  },
+  "release": {
+    "requiresDistinctReleaseApproval": true,
+    "observationCompleteOnlyIfAllProbesHealthy": true,
+    "rollbackCompleteRequiresFreshSessionAndPreClosureMatch": true,
+    "doNotDeleteGcRootsOrHoldDuringFailure": true,
+    "expiryIsNotAutomaticRelease": true
+  },
+  "comment": "PLACEHOLDER ONLY. The invalid revision placeholder deliberately prevents pqc-controlled.py accepting this file. O-01/O-03/O-11 and baseline authority are not granted. The controller's approval-equality check is not cryptographic owner authentication."
+}

@@ -8,10 +8,17 @@
 
 set -uo pipefail
 
-STATE=/var/lib/fleet
+STATE=${STATE:-/var/lib/fleet}
+source "${FLEET_MIGRATION_CONTROL_LIB:-$(dirname "${BASH_SOURCE[0]}")/fleet-migration-control.sh}"
 LOG=$STATE/last-run.log
 
 echo "===== fleet-self-upgrade $(date -Is) =====" | tee -a "$LOG"
+
+if ! fleet_migration_acquire_run "fleet-self-upgrade:$$"; then
+  echo "fleet-self-upgrade: SKIPPED - $(fleet_migration_reason)" | tee -a "$LOG"
+  exit 0
+fi
+trap 'fleet_migration_release_run || true' EXIT
 
 cd "$FLEET_CHECKOUT" || exit 0
 

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "run": {
+    "id": "WP10-LOCAL-CLIENT-CAPABILITY-CALADAN-20261207",
+    "capturedAt": "2026-12-07T15:02:11Z",
+    "mode": "offline",
+    "result": "in-progress",
+    "operator": "local read-only capability recorder",
+    "approval": {
+      "gate": "WP-10 offline preparation only; no runtime approval",
+      "approvedBy": "repository owner continuing offline preparation",
+      "reference": "2026-12-07 continuation after non-authoritative packet"
+    }
+  },
+  "source": {
+    "head": "6a57abc4655e5f5a98686459458bf0aedb2c17ba",
+    "treeDeltaSha256": "5c74175633c0fbc08585d0f50c0d2ac7a886f99ffd85abbd20951922b2c3351a",
+    "sourcesJsonSha256": "6f663d384b6e3c88ea6fc1851fc81e1cb43f7c28b68faae3482fb5f6176657d1",
+    "npinsOverrides": [],
+    "deployedCheckout": "UNKNOWN"
+  },
+  "system": "aarch64-darwin",
+  "entries": [
+    {
+      "id": "caladan-openssh-capabilities",
+      "ledgerId": "SSH-001",
+      "subject": "candidate local caladan OpenSSH client",
+      "purpose": "transport:kex:binary-capability",
+      "evidenceClass": "B",
+      "status": "current",
+      "source": "/usr/bin/ssh -V and /usr/bin/ssh -Q kex at 2026-12-07T15:02:11Z",
+      "value": "OpenSSH_10.5p1, LibreSSL 3.3.6 on Darwin arm64. Actual -Q kex output includes mlkem768x25519-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org, and mlkem768nistp256-sha256. The latter is a distinct name and no target profile/identity/approval follows from it.",
+      "runtime": "UNKNOWN",
+      "rollback": "No configuration or identity was changed. Delete only this observation record if retracted.",
+      "build": {
+        "package": "OpenSSH client executable at /usr/bin/ssh",
+        "version": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "supportEvidence": "Direct local executable -V output and -Q kex list; this is capability declaration, not proof of any production peer or negotiated session."
+      }
+    },
+    {
+      "id": "caladan-client-selection-and-trust",
+      "ledgerId": "SSH-003/SSH-004/SSH-011",
+      "subject": "caladan selection, client config and trusted-host metadata",
+      "purpose": "owner-scoped client/trust/identity authorization",
+      "evidenceClass": "C",
+      "status": "blocked",
+      "source": "Not read by design: user SSH configs, known-host files, private identities and deployed checker state await separate O-01/O-03 authority.",
+      "value": "No canary client is selected. The root identity /usr/bin/ssh on this environment is a candidate only. Host/user key status, known-host path, public fingerprints and actual negotiated defaults remain UNVERIFIED.",
+      "runtime": "UNKNOWN",
+      "rollback": "No action beyond this static record; requires explicit completion of O-01/O-03 before any runtime probe."
+    }
+  ],
+  "artifacts": [],
+  "notes": [
+    "No ssh -G was run; no user config, private key, public known-host file, password, agent socket or host connection was accessed.",
+    "This local executable inspection is B evidence only. It fixes no deployed checkout, actual destination, approved client set, fallback policy, or canary approval.",
+    "The tree delta is current Git-diff output. New untracked planning/lab inputs remain separately listed in the working-tree manifest; it is not a git-archive review commit."
+  ]
+}

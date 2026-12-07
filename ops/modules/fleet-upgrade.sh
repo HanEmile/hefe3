@@ -15,10 +15,15 @@
 
 set -uo pipefail
 
+# Shared lock with the controlled single-target migration runner. When no hold
+# or active run exists, behavior is unchanged. Any malformed/expired/stale hold
+# still stops automation until an owner reconciles it.
+source "${FLEET_MIGRATION_CONTROL_LIB:-$(dirname "${BASH_SOURCE[0]}")/fleet-migration-control.sh}"
+
 # root@lampadas has no curated known_hosts; accept on first contact.
 export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new"
 
-STATE=/var/lib/fleet
+STATE=${STATE:-/var/lib/fleet}
 RESULTS=$STATE/results.json
 LOG=$STATE/last-run.log
 STARTED=$(date -Is)
@@ -133,12 +138,24 @@ write_results() { # finished_iso
 finish() {
   irc_cleanup
   write_results "$(date -Is)"
-  # ship to status-board on medano (best-effort; medano may be mid-reboot,
-  # fleet-ship.timer -> the 08:00 report also retries via its own ssh)
-  scp -o ConnectTimeout=10 -o BatchMode=yes "$RESULTS" \
-    "root@$FLEET_MEDANO:/var/lib/status-board/fleet.json" 2>/dev/null || true
+  # ship to status-board on medano only for runs that actually acquired the
+  # fleet lock. A migration-blocked invocation must perform no remote actions;
+  # the ordinary 08:00 report can still read the local skip result.
+  if [ -n "$FLEET_RUN_OWNER" ]; then
+    scp -o ConnectTimeout=10 -o BatchMode=yes "$RESULTS" \
+      "root@$FLEET_MEDANO:/var/lib/status-board/fleet.json" 2>/dev/null || true
+  fi
+  fleet_migration_release_run || true
 }
 trap finish EXIT
+
+# Refuse to race an active controlled migration (or another fleet run). Do not
+# fetch, reset, clean, update the pin, notify remote systems, or deploy anything.
+if ! fleet_migration_acquire_run "fleet-upgrade:$$"; then
+  echo "fleet-upgrade: SKIPPED - $(fleet_migration_reason)"
+  record migration-lock blocked no skip "controlled migration hold or active fleet run lock"
+  exit 0
+fi
 
 # ------------------------------------------------------------- 1. pin bump --
 

@@ -256,6 +256,10 @@ let
     if buildOnTarget then
     pkgs.writeShellScriptBin "deploy" ''
       set -ue
+      PQC_SSH_ARGS=(${sshOpts})
+      PQC_NIX_SSHOPTS="${sshOpts}"
+      ${builtins.readFile ./modules/pqc-deploy-trust.sh}
+      pqc_prepare_canary_nix_sshopts "${hostname}" "${toString sshJump}"
 
       echo "[STEP 1/4]: Evaluating ${hostname} on caladan (no local build)"
       DRV=$(${instantiate hostname})
@@ -268,7 +272,7 @@ let
       echo "drv: $DRV"
 
       echo "[STEP 2/4]: Shipping the derivation to ${target} (jump=${toString sshJump})"
-      NIX_SSHOPTS="${sshOpts}" ${pkgs.nix}/bin/nix copy \
+      NIX_SSHOPTS="$PQC_NIX_SSHOPTS" ${pkgs.nix}/bin/nix copy \
         --derivation \
         --to "ssh-ng://root@${target}?compress=true" \
         --no-check-sigs \
@@ -278,13 +282,13 @@ let
       echo "[STEP 3/4]: Building on ${target} + setting the profile"
 
       # 1. Build the derivation and extract ONLY the resulting /nix/store/... path
-      OUT=$(ssh ${sshOpts} root@${target} \
+      OUT=$(ssh "''${PQC_SSH_ARGS[@]}" root@${target} \
         "nix-store --realise \"$DRV\"" | tail -n 1)
 
       echo "built: $OUT"
 
       # 2. Set the system profile using the explicit store path
-      ssh ${sshOpts} root@${target} \
+      ssh "''${PQC_SSH_ARGS[@]}" root@${target} \
         "nix-env -p /nix/var/nix/profiles/system --set \"$OUT\""
 
       echo "[STEP 4/4]: Switching to configuration on target (detached)"
@@ -298,7 +302,7 @@ let
       # moment it stops and `systemctl show` on a collected unit happily
       # reports ExecMainStatus=0, turning a FAILED switch into "activation
       # OK" (lampadas 2026-11-16 rebooted onto a half-activated config).
-      ssh ${sshOpts} root@${target} \
+      ssh "''${PQC_SSH_ARGS[@]}" root@${target} \
         "rm -f /run/hefe-deploy-switch.rc; \
          systemd-run --collect --unit=hefe-deploy-switch \
            /run/current-system/sw/bin/bash -c \
@@ -306,12 +310,12 @@ let
       echo "activation running detached as hefe-deploy-switch.service; polling..."
       rc=
       for _ in $(seq 1 120); do
-        rc=$(ssh -o ConnectTimeout=10 ${sshOpts} root@${target} \
+        rc=$(ssh -o ConnectTimeout=10 "''${PQC_SSH_ARGS[@]}" root@${target} \
           "cat /run/hefe-deploy-switch.rc 2>/dev/null" || true)
         [ -n "$rc" ] && break
         sleep 5
       done
-      ssh -o ConnectTimeout=10 ${sshOpts} root@${target} \
+      ssh -o ConnectTimeout=10 "''${PQC_SSH_ARGS[@]}" root@${target} \
         "journalctl -u hefe-deploy-switch.service --no-pager -n 30" || true
       [ "$rc" = 0 ] || { echo "activation FAILED (rc=''${rc:-timeout})"; exit 1; }
       echo "activation OK"
@@ -319,12 +323,16 @@ let
     else
     pkgs.writeShellScriptBin "deploy" ''
       set -ue
+      PQC_SSH_ARGS=(${sshOpts})
+      PQC_NIX_SSHOPTS="${sshOpts}"
+      ${builtins.readFile ./modules/pqc-deploy-trust.sh}
+      pqc_prepare_canary_nix_sshopts "${hostname}" "${toString sshJump}"
 
       echo "[STEP 1/4]: Building host ${hostname}"
       ${build hostname}
 
       echo "[STEP 2/4]: Copying build result to host (target=${target} jump=${toString sshJump})"
-      NIX_SSHOPTS="${sshOpts}" ${pkgs.nix}/bin/nix copy \
+      NIX_SSHOPTS="$PQC_NIX_SSHOPTS" ${pkgs.nix}/bin/nix copy \
         --to "ssh-ng://root@${target}?compress=true" \
         --substitute-on-destination \
         --no-check-sigs \
@@ -332,7 +340,7 @@ let
         ./result
 
       echo "[STEP 3/4]: Setting the profile"
-      ssh ${sshOpts} root@${target} \
+      ssh "''${PQC_SSH_ARGS[@]}" root@${target} \
         nix-env \
           -p /nix/var/nix/profiles/system \
           --set $(readlink ./result)
@@ -345,7 +353,7 @@ let
       # moment it stops and `systemctl show` on a collected unit happily
       # reports ExecMainStatus=0, turning a FAILED switch into "activation
       # OK" (lampadas 2026-11-16 rebooted onto a half-activated config).
-      ssh ${sshOpts} root@${target} \
+      ssh "''${PQC_SSH_ARGS[@]}" root@${target} \
         "rm -f /run/hefe-deploy-switch.rc; \
          systemd-run --collect --unit=hefe-deploy-switch \
            /run/current-system/sw/bin/bash -c \
@@ -353,12 +361,12 @@ let
       echo "activation running detached as hefe-deploy-switch.service; polling..."
       rc=
       for _ in $(seq 1 120); do
-        rc=$(ssh -o ConnectTimeout=10 ${sshOpts} root@${target} \
+        rc=$(ssh -o ConnectTimeout=10 "''${PQC_SSH_ARGS[@]}" root@${target} \
           "cat /run/hefe-deploy-switch.rc 2>/dev/null" || true)
         [ -n "$rc" ] && break
         sleep 5
       done
-      ssh -o ConnectTimeout=10 ${sshOpts} root@${target} \
+      ssh -o ConnectTimeout=10 "''${PQC_SSH_ARGS[@]}" root@${target} \
         "journalctl -u hefe-deploy-switch.service --no-pager -n 30" || true
       [ "$rc" = 0 ] || { echo "activation FAILED (rc=''${rc:-timeout})"; exit 1; }
       echo "activation OK"
@@ -641,24 +649,15 @@ let
         nix-env -p /nix/var/nix/profiles/system --set $(readlink ./result)
 
       echo "[STEP 4/4]: Switching to configuration (detached)"
-      # Same protection as the interactive deploys: a switch restarts ssh
-      # and would otherwise be killed mid-run with this session.
-      ssh root@${name} \
-        "systemd-run --collect --unit=hefe-deploy-switch \
-           /nix/var/nix/profiles/system/bin/switch-to-configuration switch"
-      echo "activation running detached as hefe-deploy-switch.service; polling..."
-      for _ in $(seq 1 120); do
-        st=$(ssh -o ConnectTimeout=10 root@${name} \
-          "systemctl show hefe-deploy-switch.service -p ActiveState --value" 2>/dev/null || echo unknown)
-        [ "$st" = activating ] || [ "$st" = active ] || [ "$st" = unknown ] || break
-        sleep 5
-      done
-      ssh -o ConnectTimeout=10 root@${name} \
-        "journalctl -u hefe-deploy-switch.service --no-pager -n 30" || true
-      rc=$(ssh -o ConnectTimeout=10 root@${name} \
-        "systemctl show hefe-deploy-switch.service -p ExecMainStatus --value" 2>/dev/null || echo ssh-failed)
-      [ "$rc" = 0 ] || { echo "activation FAILED (ExecMainStatus=$rc)"; exit 1; }
-      echo "activation OK"
+      # Unique unit/rc identity prevents concurrent or subsequent BMC deploys
+      # from attributing another run's status to this caller. A collected unit
+      # must never be queried as proof of activation success.
+      activation_token="${name}-$(date +%s)-$$"
+      ${builtins.readFile ./activation-status.sh}
+      start_remote_activation root@${name} "$activation_token" || {
+        echo "activation start FAILED"; exit 1;
+      }
+      wait_remote_activation root@${name} "$HEFE_ACTIVATION_RC" "$HEFE_ACTIVATION_UNIT"
     '';
 
   # ── Per-type conf builders ─────────────────────────────────────────────

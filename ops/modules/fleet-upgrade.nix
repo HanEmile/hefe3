@@ -97,7 +97,10 @@ let
   upgradeScript = pkgs.writeShellApplication {
     name = "fleet-upgrade";
     runtimeInputs = [ pkgs.git npinsPkg pkgs.nix pkgs.jq pkgs.openssh pkgs.netcat-gnu pkgs.coreutils pkgs.gnugrep pkgs.gnused ];
-    text = builtins.readFile ./fleet-upgrade.sh;
+    text = ''
+      export FLEET_MIGRATION_CONTROL_LIB=${./fleet-migration-control.sh}
+      ${builtins.readFile ./fleet-upgrade.sh}
+    '';
   };
 
   reportScript = pkgs.writeShellApplication {
@@ -108,8 +111,19 @@ let
 
   selfUpgradeScript = pkgs.writeShellApplication {
     name = "fleet-self-upgrade";
-    runtimeInputs = with pkgs; [ nix openssh coreutils gnugrep ];
-    text = builtins.readFile ./fleet-self-upgrade.sh;
+    runtimeInputs = with pkgs; [ nix openssh coreutils gnugrep jq ];
+    text = ''
+      export FLEET_MIGRATION_CONTROL_LIB=${./fleet-migration-control.sh}
+      ${builtins.readFile ./fleet-self-upgrade.sh}
+    '';
+  };
+
+  controlledMigrationScript = pkgs.writeShellApplication {
+    name = "pqc-controlled";
+    runtimeInputs = with pkgs; [ python3 git nix openssh coreutils ];
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${./pqc-controlled.py} "$@"
+    '';
   };
 in
 {
@@ -141,6 +155,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Offline-reviewed single-target controller. Its default build-only mode
+    # never deploys; activation requires the shared hold and explicit approval.
+    environment.systemPackages = [ controlledMigrationScript ];
+
     # ssh wiring for root@lampadas: reach medano (initrd-unlock alias too)
     # and every VM through the medano ProxyJump.
     # NOTE: named medano-root on purpose - /root/.ssh/config carries a stale
