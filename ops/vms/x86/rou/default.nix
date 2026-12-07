@@ -28,6 +28,12 @@
     vnstat
   ];
 
+  nix.gc = {
+    automatic = true;
+    dates = "daily";
+    options = "--delete-older-than 3d";
+  };
+
   age.secrets = {
     mullvad_famous_hog_priv.file = hefe.ops.secrets."mullvad_famous_hog_priv.age";
   };
