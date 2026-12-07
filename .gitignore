@@ -5,9 +5,10 @@ system-*
 .DS_Store
 TODO.md
 
-# internal security scan results - must never be committed
+# internal security scan results and local migration tracking - never commit
 *vex-scan*
 *.openvex.json
+docs/security/post-quantum-migration-status.local.md
 
 # rust / build outputs
 target/
@@ -24,6 +25,8 @@ target/
 # local build artifacts / runtime state of tracked tools
 tools/status-board/status-board
 tools/makhor/makhor.db
+users/hanemile/vokobe2/_build/
+ops/modules/emile-space-gemini/__pycache__/
 
 # lora8 working plan is kept local-only (not tracked), per owner decision
 ops/pkgs/lora8/PLAN.md
