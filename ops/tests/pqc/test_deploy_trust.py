@@ -262,7 +262,8 @@ class DeploymentTrustTests(unittest.TestCase):
         )
         document = json.loads(shown)
         texts = [
-            value.get("env", {}).get("text", "")
+            value.get("structuredAttrs", {}).get("text")
+            or value.get("env", {}).get("text", "")
             for value in document["derivations"].values()
         ]
         matches = [text for text in texts if "pqc_prepare_canary_nix_sshopts" in text]

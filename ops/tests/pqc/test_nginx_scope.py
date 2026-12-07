@@ -51,12 +51,13 @@ def derivation_text(path: str) -> str:
     )
     document = json.loads(result.stdout)
     texts = [
-        value.get("env", {}).get("text")
+        value.get("structuredAttrs", {}).get("text")
+        or value.get("env", {}).get("text")
         for value in document["derivations"].values()
     ]
     text = next((candidate for candidate in texts if candidate), None)
     if text is None:
-        raise AssertionError(f"nginx derivation {path} has no generated env.text")
+        raise AssertionError(f"nginx derivation {path} has no generated text attribute")
     return text
 
 
