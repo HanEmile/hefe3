@@ -1,7 +1,7 @@
 # Self-hosted LoRaWAN network server (ChirpStack v4), colocated with the
 # lora8 Semtech UDP (GWMP) packet forwarder that today only talks to TTN.
 #
-# The pinned nixos-26.05 ships chirpstack-* companion packages
+# The pinned nixos-26.11 ships chirpstack-* companion packages
 # (chirpstack-gateway-bridge, chirpstack-udp-forwarder, ...) but NOT the
 # core `chirpstack` server and there is no `services.chirpstack` NixOS
 # module - so the network server itself runs as an OCI container

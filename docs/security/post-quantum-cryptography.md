@@ -59,7 +59,7 @@ Every current-state statement uses one of these classifications:
 - **ASSUMPTION:** explicitly labeled and linked to a validation task.
 - **UNKNOWN:** missing evidence; it never means absent, secure, or negotiated.
 
-The source pin `nixos-26.05.14234.f1e5c356f35d` is an evaluation input, not proof
+The source pin `nixos-26.11.937.dd3cfcafd316` is an evaluation input, not proof
 of deployed state. The nightly `fleet-auto` checkout can differ from `main`.
 Package-source support, linked-provider support, configured offers, and observed
 negotiation are four separate evidence fields.

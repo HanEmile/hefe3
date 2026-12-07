@@ -1,7 +1,7 @@
 { h, variant ? "baseline" }:
 
 let
-  nixos = h.third_party."nixos-26.05";
+  nixos = h.third_party."nixos-26.11";
   lib = import (nixos + "/lib");
   targetPkgs = h.ops.nixos.naraj.config.nixpkgs.pkgs;
 

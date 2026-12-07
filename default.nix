@@ -74,7 +74,7 @@ let
   sources = import ./third_party {};
 
   # nixos
-  nixos = sources."nixos-26.05";
+  nixos = sources."nixos-26.11";
   pkgs = import nixos { system = localSystem; config = {}; };
   lib = import (nixos + "/lib");
 

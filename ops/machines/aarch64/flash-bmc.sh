@@ -22,7 +22,11 @@ fi
 
 echo "Building SD image for $BMC on medano..."
 STORE=$(ssh root@medano.emile.space "cd /root/hefe3 && nix-build -A ops.nixos.${BMC}.sdImage -j 12 --cores 12 --no-out-link 2>/dev/null")
-IMGPATH="${STORE}/sd-image/nixos-image-sd-card-26.05.1183.6b316287bae2-armv6l-linux.img"
+IMGPATH=$(ssh root@medano.emile.space "find '$STORE/sd-image' -maxdepth 1 -type f -name '*.img' -print -quit")
+if [ -z "$IMGPATH" ]; then
+  echo "No uncompressed SD image found under $STORE/sd-image" >&2
+  exit 1
+fi
 
 echo "Image: $IMGPATH"
 echo "Target: $DISK"

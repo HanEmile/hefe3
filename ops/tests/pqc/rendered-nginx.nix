@@ -1,7 +1,7 @@
 { h, evaluatedConfig }:
 
 let
-  lib = import (h.third_party."nixos-26.05" + "/lib");
+  lib = import (h.third_party."nixos-26.11" + "/lib");
   execStart = evaluatedConfig.systemd.services.nginx.serviceConfig.ExecStart;
   parts = lib.splitString " -c '" execStart;
   configArgument = builtins.elemAt parts 1;

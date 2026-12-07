@@ -180,20 +180,20 @@ git clean -fdx
 git checkout -q -B fleet-auto origin/main
 
 NPINS="npins --directory third_party/npins"
-if $NPINS show nixos-26.05 >/dev/null 2>&1; then
-  $NPINS update nixos-26.05 >>"$LOG" 2>&1 || {
+if $NPINS show nixos-26.11 >/dev/null 2>&1; then
+  $NPINS update nixos-26.11 >>"$LOG" 2>&1 || {
     say "fleet-upgrade: npins update FAILED - keeping yesterday's pin"
   }
 fi
 # npins show prints yaml-ish text ("url: https://...unquoted..."), not json;
 # grep -o failing finds nothing -> pipefail + set -e killed the whole run
 # here on 2026-11-03. || true keeps a bad parse survivable.
-PIN_RELEASE=$($NPINS show nixos-26.05 2>/dev/null \
+PIN_RELEASE=$($NPINS show nixos-26.11 2>/dev/null \
   | grep -oE 'nixos-26\.05\.[0-9a-z.]+' | head -1 | sed 's/^nixos-//' || true)
 echo "\"${PIN_RELEASE:-unknown}\"" > "$STATE/pin.txt"
 git add third_party/npins/sources.json
 git -c user.name=fleet-upgrade -c user.email=fleet@emile.space \
-  commit -q -m "fleet-auto: bump nixos-26.05 -> ${PIN_RELEASE:-unknown}" || true
+  commit -q -m "fleet-auto: bump nixos-26.11 -> ${PIN_RELEASE:-unknown}" || true
 echo "pin: ${PIN_RELEASE:-unknown}"
 
 # ------------------------------------------------------- 2. deploy the VMs --

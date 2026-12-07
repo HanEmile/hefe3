@@ -33,7 +33,7 @@
 #     sedlex version.
 let
   sources = hefe.third_party;
-  nixos = sources."nixos-26.05";
+  nixos = sources."nixos-26.11";
   pkgs = import nixos { config.allowBroken = true; };
   mirageCryptoVersion = "2.4.1";
   mirageCryptoSource = pkgs.fetchurl {

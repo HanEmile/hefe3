@@ -170,7 +170,7 @@ The deploy builds on parella itself (`buildOnTarget = true` in
 
 9. Install:
    ```sh
-   nix-channel --add https://nixos.org/channels/nixos-26.05 nixos
+   nix-channel --add https://nixos.org/channels/nixos-26.11 nixos
    nix-channel --update
    nixos-install --root /mnt --no-root-passwd
    ```
@@ -306,7 +306,7 @@ The live ISO doesn't have `<nixpkgs>` in the Nix search path by
 default. Before `nixos-install`:
 
 ```sh
-nix-channel --add https://nixos.org/channels/nixos-26.05 nixos
+nix-channel --add https://nixos.org/channels/nixos-26.11 nixos
 nix-channel --update
 ```
 

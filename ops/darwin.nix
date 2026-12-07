@@ -10,7 +10,7 @@
 let
   sources = hefe.third_party;
 
-  nixos = sources."nixos-26.05";
+  nixos = sources."nixos-26.11";
   nixos-unstable = sources."nixos-unstable";
   nix-darwin = sources."nix-darwin";
   home-manager = sources."home-manager";

@@ -220,7 +220,7 @@ nix-instantiate --eval --strict --system x86_64-linux \
 - `nixosVex.strict = true` turns failed conditions into evaluation errors.
 - `ops/vex/local.openvex.json` contains additional reviewed statements and is
   passed to grype as a second VEX document.
-- The upstream feed targets nixos-unstable while the fleet uses nixos-26.05;
+- The upstream feed targets nixos-unstable while the fleet uses nixos-26.11;
   treat version-based suppressions as advisory and inspect them with grype's
   `--show-suppressed` option. Scans do not gate deploys.
 - armv6l BMCs do not use the x86-only feed.

@@ -9,7 +9,7 @@
 let
   sources = hefe.third_party;
   localVex = ./vex/local.openvex.json;
-  nixos = sources."nixos-26.05";
+  nixos = sources."nixos-26.11";
   securityUpdates = import sources."nixos-unstable" {
     system = "x86_64-linux";
     config.allowUnfree = true;
@@ -194,7 +194,7 @@ let
         inherit hefe args sources;
       };
       modules = [
-        "${nixos}/nixos/modules/installer/sd-card/sd-image-raspberrypi.nix"
+        (sources."nixos-hardware".outPath + "/raspberry-pi/1/sd-image.nix")
         machineDef
         agenix
         {
@@ -407,7 +407,7 @@ let
 
       echo "[STEP 3/4]: Building scan tools and shipping everything to medano"
       TOOLS=$(${pkgs.nix}/bin/nix-build \
-        -E 'let nixos = (import ./third_party {})."nixos-26.05";
+        -E 'let nixos = (import ./third_party {})."nixos-26.11";
                 p = import nixos { system = "x86_64-linux"; };
             in p.symlinkJoin {
                  name = "vex-scan-tools";
@@ -738,7 +738,11 @@ let
       )
     );
 
-  machines = abc machine ./machines/x86;
+  # Ignore placeholders such as lankiveil until they contain an actual module;
+  # readTree's metadata for an empty directory is not a NixOS configuration.
+  machines = abcFiltered machine ./machines/x86 (
+    n: builtins.pathExists (./machines/x86 + "/${n}/default.nix")
+  );
   vms = abc vm ./vms/x86;
   bmcs = abcFiltered bmcConf ./machines/aarch64 (n: lib.hasSuffix "-bmc" n);
 

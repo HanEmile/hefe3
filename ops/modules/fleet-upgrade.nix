@@ -1,7 +1,7 @@
 # Nightly fleet auto-upgrade, orchestrated from lampadas.
 #
 #   02:00  fleet-upgrade.service
-#            1. git fetch + npins bump of the nixos-26.05 channel pin in the
+#            1. git fetch + npins bump of the nixos-26.11 channel pin in the
 #               dedicated checkout (fleet-auto branch, main is untouched)
 #            2. deploy (nixos-rebuild switch) every VM, then medano
 #               (builds happen on the targets, 4 at a time)
@@ -35,14 +35,10 @@
 let
   cfg = config.fleetUpgrade;
 
-  # the 26.05 pin ships npins 0.4.1, which can neither read (source-format
-  # "version 8") nor safely rewrite the repo's sources.json - the pin bump
-  # silently no-ops with it (2026-11-03). Use npins from nixos-unstable
-  # (0.5.x) like my dry runs did: read+update verified working.
-  npinsPkg = (import hefe.third_party."nixos-unstable" {
-    system = "x86_64-linux";
-    config.allowUnfree = true;
-  }).npins;
+  # The 26.11 pin ships npins 0.5.x, which reads and updates the source-format
+  # version 8 manifest used by this repository. Keep the updater on the same
+  # package set as the host instead of importing a second nixpkgs evaluation.
+  npinsPkg = pkgs.npins;
 
   ipam = hefe.ops.ipam;
 
