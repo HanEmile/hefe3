@@ -10,11 +10,9 @@
 {
   boot = {
     supportedFilesystems = [ "zfs" ];
-    # Pin 6.12 LTS. `latestCompatibleLinuxPackages` is deprecated and on
-    # 26.05 resolves to 6.18 (non-LTS) - rebooting this remote-only box
-    # into an untested non-LTS kernel is risky, and 6.18 may outrun ZFS
-    # support. medano is ALREADY running 6.12.82, so pinning 6.12 makes
-    # the next reboot boot the same proven kernel family it runs today.
+    # Pin 6.12 LTS rather than following the release-default kernel on this
+    # remote-only ZFS host. New default kernels may be non-LTS and can outrun
+    # out-of-tree ZFS support; the pinned package remains available in 26.11.
     kernelPackages = pkgs.linuxPackages_6_12;
     zfs.devNodes = "/dev/disk/by-partlabel";
     # This pool has a single owner; avoid force-importing a pool that was not
@@ -34,7 +32,6 @@
       systemd = {
         # NixOS 26.11 removes scripted stage 1. Use networkd for the static
         # initrd address formerly supplied through the kernel's ip= parameter.
-        enable = true;
         network = {
           enable = true;
           networks."10-enp0s31f6" = {

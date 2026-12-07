@@ -66,7 +66,6 @@
       # NixOS 26.11 removes scripted stage 1. DHCP now uses networkd instead
       # of the former ip=dhcp kernel parameter.
       systemd = {
-        enable = true;
         network = {
           enable = true;
           networks."10-dhcp" = {

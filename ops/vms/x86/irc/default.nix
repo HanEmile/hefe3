@@ -240,7 +240,7 @@ in
   };
 
   # Ergo 2.17 does not implement the sd_notify reload protocol that the
-  # upstream NixOS 26.05 module's Type=notify-reload expects, so reloads
+  # upstream NixOS 26.11 module's Type=notify-reload expects, so reloads
   # time out silently and leave the old config running. Override to simple.
   systemd.services.ergochat.serviceConfig.Type = lib.mkForce "simple";
 
@@ -314,7 +314,7 @@ in
     listen = [ "ircs://:${toString sojuTlsPort}" ];
     tlsCertificate = "${certDir}/${tsHost}.crt";
     tlsCertificateKey = "${certDir}/${tsHost}.key";
-    enableMessageLogging = true;
+    messageStoreDriver = "fs";
   };
 
   systemd.services.soju = {

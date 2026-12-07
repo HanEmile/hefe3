@@ -45,8 +45,7 @@
       # Systemd initrd: supports systemd-ask-password over SSH for
       # headless ZFS encryption unlock. The scripted initrd blocks on
       # /dev/console which is useless without a GPU.
-      systemd.enable = true;
-
+      # Systemd stage 1 is mandatory in NixOS 26.11.
       availableKernelModules = [
         "nvme"
         "xhci_pci"

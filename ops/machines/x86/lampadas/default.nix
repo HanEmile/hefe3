@@ -172,7 +172,6 @@ in
       # Systemd stage 1 is required from NixOS 26.11 onwards. Networking uses
       # systemd-networkd rather than the scripted initrd's `ip=dhcp` support.
       systemd = {
-        enable = true;
         network = {
           enable = true;
           networks."10-dhcp" = {

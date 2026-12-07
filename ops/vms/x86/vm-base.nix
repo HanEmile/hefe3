@@ -148,10 +148,10 @@ in
   };
 
   # Same story: uncapped journals were ~500 MiB per VM on 5 GiB roots.
-  services.journald.extraConfig = ''
-    SystemMaxUse=100M
-    MaxFileSec=1week
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "100M";
+    MaxFileSec = "1week";
+  };
 
   # --- stability: stay ssh-able even when something inside the VM runs wild --
   # Self-healing: kill runaway user-session cgroups under sustained memory
