@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evaluationTargets": [
+    {
+      "id": "demo01-system",
+      "attribute": "ops.nixos.demo01.toplevel",
+      "system": "x86_64-linux",
+      "purpose": "offline demo01 SSH configuration and package evidence"
+    },
+    {
+      "id": "naraj-system",
+      "attribute": "ops.nixos.naraj.toplevel",
+      "system": "x86_64-linux",
+      "purpose": "offline naraj HTTP/stream scope and package evidence"
+    }
+  ],
+  "excluded": [
+    {
+      "selector": "ops.nixos.all",
+      "reason": "fleet-wide fan-out is not an allowlisted migration operation"
+    },
+    {
+      "selector": "ops.nixos.arr.*",
+      "reason": "real ignored private.nix is unavailable and must not be imported"
+    },
+    {
+      "selector": "ops.nixos.code.*",
+      "reason": "real ignored provider configuration contains credentials and must not be imported"
+    },
+    {
+      "selector": "*.deploy*",
+      "reason": "deployment and image mutation are outside static evaluation"
+    },
+    {
+      "selector": "*.scan",
+      "reason": "scan drivers contact medano and are not static local evidence"
+    }
+  ]
+}

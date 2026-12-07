@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "run": {
+    "id": "WP01-OFFLINE-PACKAGE-EVAL-001",
+    "capturedAt": "2026-12-06T14:15:51Z",
+    "mode": "offline",
+    "result": "pass",
+    "operator": "OpenCode offline evaluator",
+    "approval": {
+      "gate": "WP-00 completed for offline discovery",
+      "approvedBy": "repository owner",
+      "reference": "docs/security/post-quantum-migration-status.local.md"
+    }
+  },
+  "source": {
+    "head": "6a57abc4655e5f5a98686459458bf0aedb2c17ba",
+    "treeDeltaSha256": "a926504e8b4896f2f189d75f33e1c4d62b14cca2600a130a972e76764b0da1ee",
+    "sourcesJsonSha256": "6f663d384b6e3c88ea6fc1851fc81e1cb43f7c28b68faae3482fb5f6176657d1",
+    "npinsOverrides": [],
+    "deployedCheckout": "UNKNOWN"
+  },
+  "system": "x86_64-linux",
+  "entries": [
+    {
+      "id": "demo01-openssh-package",
+      "ledgerId": "SSH-001/002",
+      "subject": "demo01 module-selected OpenSSH package",
+      "purpose": "binary-package provenance",
+      "evidenceClass": "B",
+      "status": "current",
+      "source": "ops.nixos.demo01.config.services.openssh.package",
+      "value": "The evaluated target package declares hybrid support; an exact matching binary is still required for protocol tests.",
+      "runtime": "UNKNOWN",
+      "rollback": "Offline evaluation only; pin/package rollback does not alter traffic or learned trust",
+      "build": {
+        "package": "openssh",
+        "version": "10.6p1",
+        "supportEvidence": "nix-instantiate evaluated pname/version against the target's x86_64-linux NixOS configuration; matching ssh/sshd invocation remains future WP-03 work"
+      }
+    },
+    {
+      "id": "demo01-openssh-effective-offer",
+      "ledgerId": "SSH-002/014",
+      "subject": "demo01 recommended OpenSSH KEX, cipher, MAC, and password-auth settings",
+      "purpose": "transport:kex;transport:cipher;transport:mac;user-auth",
+      "evidenceClass": "C",
+      "status": "current",
+      "source": "ops.nixos.demo01.config.services.openssh.settings",
+      "value": "KEX=[mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256]; ciphers=[chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr]; MACs=[hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com]; PasswordAuthentication=false; KbdInteractiveAuthentication=false",
+      "runtime": "UNKNOWN",
+      "rollback": "This full evaluated list is the v0 derivation input; do not reconstruct rollback from memory"
+    },
+    {
+      "id": "naraj-nginx-provider",
+      "ledgerId": "TLS-001/003",
+      "subject": "naraj module-selected nginx and evaluated crypto build input",
+      "purpose": "binary-package and provider-build provenance",
+      "evidenceClass": "B",
+      "status": "current",
+      "source": "ops.nixos.naraj.config.services.nginx.package and package.buildInputs",
+      "value": "The actual target nginx package has openssl 4.0.3 among its evaluated build inputs. A separately imported generic package query also produced an older 3.6.5 lead; only the per-target closure is recorded here. This is not a linked-runtime or negotiation observation.",
+      "runtime": "UNKNOWN",
+      "rollback": "Offline evaluation only; no package or provider change was made",
+      "build": {
+        "package": "nginx",
+        "version": "1.30.6; evaluated build input openssl 4.0.3",
+        "supportEvidence": "nix-instantiate evaluated the module-selected package and all buildInputs with x86_64-linux target config; actual linked provider inspection remains future WP-03 work"
+      }
+    },
+    {
+      "id": "naraj-http-scope",
+      "ledgerId": "TLS-001/003/021",
+      "subject": "naraj HTTP vhost and separate IRC certificate reload scope",
+      "purpose": "configuration-scope and renewal-reload",
+      "evidenceClass": "C",
+      "status": "current",
+      "source": "ops.nixos.naraj.config.services.nginx and security.acme.certs.irc.emile.space.postRun",
+      "value": "recommendedTlsSettings=true; img.emile.space forceSSL=true and enableACME=true; IRC postRun evaluates to 'systemctl reload nginx.service || true'. Static source has no per-vhost group override and defines streamConfig separately.",
+      "runtime": "UNKNOWN",
+      "rollback": "No change; generated HTTP/server/stream precedence and negative reload tests remain prerequisites"
+    },
+    {
+      "id": "age-tooling",
+      "ledgerId": "SEC-002",
+      "subject": "pinned age and ragenix candidates",
+      "purpose": "recipient-envelope writer and recovery tooling",
+      "evidenceClass": "B",
+      "status": "current",
+      "source": "third_party/npins/sources.json pin evaluation for x86_64-linux plus demo01 age.ageBin",
+      "value": "Go age 1.3.2 is evaluated for ageBin. ragenix 2025.03.09 remains unapproved for native PQ. No writer produced any artifact.",
+      "runtime": "UNKNOWN",
+      "rollback": "Offline evaluation only; O-04 must select the supported pinned writer/recovery path before real artifacts",
+      "build": {
+        "package": "age and ragenix",
+        "version": "age 1.3.2; ragenix 2025.03.09",
+        "supportEvidence": "Exact versions and demo01 age.ageBin evaluated from the pin; synthetic native-envelope and restore tests remain future WP-30 work"
+      }
+    },
+    {
+      "id": "age-default-identity-paths",
+      "ledgerId": "SEC-003/010",
+      "subject": "ordinary demo01 agenix identity path defaults",
+      "purpose": "identity storage metadata and mixed-vintage activation",
+      "evidenceClass": "C",
+      "status": "current",
+      "source": "ops.nixos.demo01.config.age.identityPaths",
+      "value": "[/etc/ssh/ssh_host_rsa_key,/etc/ssh/ssh_host_ed25519_key]. No path content was read. data/photo explicitly use the reverse order in tracked host config.",
+      "runtime": "UNKNOWN",
+      "rollback": "Preserve all required legacy identities and path metadata; new identities must be provisioned before later activation"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "third_party/npins/sources.json",
+      "sha256": "6f663d384b6e3c88ea6fc1851fc81e1cb43f7c28b68faae3482fb5f6176657d1",
+      "classification": "public"
+    }
+  ],
+  "notes": [
+    "All queries were nix-instantiate evaluation only; no system build, deployment, production connection, binary invocation, or secret read occurred.",
+    "C/B results do not establish effective generated listener configuration, running binaries, negotiated KEX/groups, or deployed provenance.",
+    "The evaluated demo01 KEX already begins with mlkem768x25519-sha256; an eventual server canary may therefore be observation-only."
+  ]
+}

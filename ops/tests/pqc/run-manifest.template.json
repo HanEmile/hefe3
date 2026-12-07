@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "run": {
+    "id": "WP01-OFFLINE-TEMPLATE",
+    "capturedAt": "2026-12-06T14:06:46Z",
+    "mode": "offline",
+    "result": "template",
+    "operator": "OpenCode read-only recorder",
+    "approval": {
+      "gate": "WP-00 offline discovery",
+      "approvedBy": "repository owner",
+      "reference": "2026-12-06 request to execute the controlled offline steps"
+    }
+  },
+  "source": {
+    "head": "6a57abc4655e5f5a98686459458bf0aedb2c17ba",
+    "treeDeltaSha256": "be9ef229a2579a5645e11274b8193b35bf8d26903196378d0196dc95a8c5e1d6",
+    "sourcesJsonSha256": "6f663d384b6e3c88ea6fc1851fc81e1cb43f7c28b68faae3482fb5f6176657d1",
+    "npinsOverrides": [],
+    "deployedCheckout": "UNKNOWN"
+  },
+  "system": "x86_64-linux",
+  "entries": [
+    {
+      "id": "demo01-ssh-kex-config",
+      "ledgerId": "SSH-001",
+      "subject": "demo01 direct OpenSSH listener",
+      "purpose": "transport:kex",
+      "evidenceClass": "C",
+      "status": "current",
+      "source": "ops/vms/x86/vm-base.nix#L105-L113",
+      "value": "OpenSSH enabled; KEX inherits evaluated package/module defaults",
+      "runtime": "UNKNOWN",
+      "rollback": "No host state changed; offline evidence only"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "third_party/npins/sources.json",
+      "sha256": "6f663d384b6e3c88ea6fc1851fc81e1cb43f7c28b68faae3482fb5f6176657d1",
+      "classification": "public"
+    }
+  ],
+  "notes": [
+    "Template metadata is the WP-00 local snapshot, not deployed provenance.",
+    "No runtime, negotiation, identity, or secret observation was made."
+  ]
+}
