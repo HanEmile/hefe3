@@ -42,7 +42,7 @@
     domain = "emile.space";
 
     firewall.enable = true;
-    # 80: ACME http-01 challenges (the mailserver 26.05 module no longer
+    # 80: ACME http-01 challenges (the mailserver 26.11 module no longer
     # opens this itself; 25.11 did when its acme-nginx scheme was in use).
     firewall.allowedTCPPorts = [ 80 ];
 
@@ -72,7 +72,7 @@
 
     nginx.virtualHosts = {
       # Answers ACME http-01 challenges for the mail server's own cert.
-      # The nixos-mailserver 26.05 module no longer ships a built-in
+      # The nixos-mailserver 26.11 module no longer ships a built-in
       # acme-nginx scheme; per its setup guide the main nginx does this now.
       # acmeRoot is required: with the default (null) the cert's webroot
       # stays null and the acme module refuses to build.

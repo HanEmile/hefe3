@@ -1,14 +1,19 @@
 { config, ... }:
 
 let
-  release = "nixos-26.05";
+  release = "nixos-26.11";
 in {
   imports = [
     (builtins.fetchTarball {
       url = "https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/${release}/nixos-mailserver-${release}.tar.gz";
-      sha256 = "0jicsxjg2c3vami08csrfccw6273yv12627ws8qx69lg5wz43abx";
+      sha256 = "00h7crk5c651ih2vhvbp8kbil05akkkp2jg33ddykciagli97nxf";
     })
   ];
+
+  # nixos-mailserver 26.11 no longer provisions its own resolver. Keep the
+  # existing local recursive, caching and DNSSEC-validating kresd setup.
+  networking.nameservers = [ "127.0.0.1" ];
+  services.kresd.enable = true;
 
   mailserver = {
     enable = true;
@@ -26,27 +31,25 @@ in {
         };
     };
 
-    # Local recursive resolver (kresd, 127.0.0.1:53) recommended when
-    # running rspamd: public/DHCP-provided resolvers are blocked by
-    # Spamhaus/URIBL/DNSWL, which made rspamd disable its IP/domain
-    # blocklists and left spam scores below the reject threshold.
-    localDnsResolver = true;
+    # The local kresd resolver above avoids public/DHCP-provided resolvers,
+    # which are blocked by Spamhaus/URIBL/DNSWL and impair rspamd blocklists.
 
     # Cert comes from the ACME cert declared in ./default.nix
     # (security.acme.certs."mail.emile.space"); nginx on this host serves
     # the http-01 challenges.
     x509.useACMEHost = "mail.emile.space";
 
-    # Enable IMAP and POP3
-    enableImap = true;
-    enablePop3 = true;
-    enableSubmission = true;
-
-    enableImapSsl = true;
-    enablePop3Ssl = true;
-    enableSubmissionSsl = true;
-
-    enableManageSieve = true;
+    # Enable IMAP, POP3, submission and ManageSieve, including their
+    # implicit-TLS listeners.
+    listeners = {
+      imap.enable = true;
+      imaps.enable = true;
+      pop3.enable = true;
+      pop3s.enable = true;
+      submission.enable = true;
+      submissions.enable = true;
+      manageSieve.enable = true;
+    };
 
     virusScanning = false;
 
