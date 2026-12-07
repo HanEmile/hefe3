@@ -17,10 +17,10 @@
     # the next reboot boot the same proven kernel family it runs today.
     kernelPackages = pkgs.linuxPackages_6_12;
     zfs.devNodes = "/dev/disk/by-partlabel";
+    # This pool has a single owner; avoid force-importing a pool that was not
+    # exported cleanly and adopt the safe NixOS 26.11 default explicitly.
+    zfs.forceImportRoot = false;
 
-    kernelParams = [
-      "ip=95.217.35.60::95.217.35.1:255.255.255.192:medano:enp0s31f6:off:8.8.8.8:8.8.4.4:"
-    ];
     kernelModules = [
       "nvme"
       "xhci_pci"
@@ -31,17 +31,47 @@
     ];
 
     initrd = {
-      # Use the scripted (pre-systemd) initrd. medano relies on scripted-
-      # initrd-only features: postDeviceCommands (the SYSINIT rollback
-      # below) and network.postCommands (the remote-unlock zfs load-key
-      # flow). systemd stage-1 supports neither. Newer nixpkgs default
-      # stage-1 to systemd, which now hard-errors on postDeviceCommands;
-      # this pins the scripted initrd that medano was always built around.
-      systemd.enable = false;
+      systemd = {
+        # NixOS 26.11 removes scripted stage 1. Use networkd for the static
+        # initrd address formerly supplied through the kernel's ip= parameter.
+        enable = true;
+        network = {
+          enable = true;
+          networks."10-enp0s31f6" = {
+            matchConfig.Name = "enp0s31f6";
+            address = [ "95.217.35.60/26" ];
+            gateway = [ "95.217.35.1" ];
+            dns = [ "8.8.8.8" "8.8.4.4" ];
+            linkConfig.RequiredForOnline = "routable";
+          };
+        };
 
-      postDeviceCommands = lib.mkAfter ''
-        zfs rollback -r rpool/nixos@SYSINIT
-      '';
+        # Preserve the pre-mount SYSINIT rollback from scripted stage 1. The
+        # import unit also loads the pool's encryption keys; no rpool dataset
+        # may be mounted before the recursive rollback has completed.
+        services.zfs-rollback-sysinit = {
+          description = "Roll back the root pool to SYSINIT before mounting it";
+          requiredBy = [ "initrd-root-fs.target" ];
+          requires = [ "zfs-import-rpool.service" ];
+          after = [ "zfs-import-rpool.service" ];
+          before = [
+            "sysroot.mount"
+            "sysroot-home.mount"
+            "sysroot-keep.mount"
+            "sysroot-nix.mount"
+            "sysroot-root.mount"
+            "sysroot-usr.mount"
+            "sysroot-var.mount"
+            "sysusr-usr.mount"
+            "initrd-root-fs.target"
+          ];
+          unitConfig.DefaultDependencies = false;
+          serviceConfig.Type = "oneshot";
+          script = ''
+            ${config.boot.zfs.package}/sbin/zfs rollback -r rpool/nixos@SYSINIT
+          '';
+        };
+      };
 
       kernelModules = [
         "e1000e"
@@ -67,14 +97,16 @@
           # you can generate any number of host keys using
           # Generating public/private ed25519 key pair.
           hostKeys = [ /medano_host_ed25519_key ];
-          # public ssh key used for login
-          authorizedKeys = [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPZi43zHEsoWaQomLGaftPE5k0RqVrZyiTtGqZlpWsew emile@caladan"
-            # fleet-upgrade: lampadas feeds the ZFS passphrases through the
-            # initrd sshd during the nightly 2am reboot (fleet-upgrade.nix).
-            # Key-only, no shell needed beyond the unlock flow.
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICD1tQPma3w8gUuHmwXouVI7O+ynPuOQbbmUAI/mmJHF fleet-upgrade-lampadas-initrd"
-          ] ++ hefe.users.hanemile.keys.all;
+          # systemctl default answers queued ZFS passphrase prompts through
+          # systemd's ask-password agent and waits for boot to finish.
+          authorizedKeys = map (key: ''command="systemctl default" ${key}'') (
+            [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPZi43zHEsoWaQomLGaftPE5k0RqVrZyiTtGqZlpWsew emile@caladan"
+              # fleet-upgrade: lampadas feeds the ZFS passphrases through the
+              # initrd sshd during the nightly 2am reboot (fleet-upgrade.nix).
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICD1tQPma3w8gUuHmwXouVI7O+ynPuOQbbmUAI/mmJHF fleet-upgrade-lampadas-initrd"
+            ] ++ hefe.users.hanemile.keys.all
+          );
         };
       };
     };
