@@ -19,7 +19,7 @@ or how I like to do it:
 ```nix
 let
   sources = hefe.third_party;
-  nixos = sources."nixos-25.05";
+  nixos = sources."nixos-26.11";
 
   pkgs = import nixos {
     system = "x86_64-linux"; # target architecture
