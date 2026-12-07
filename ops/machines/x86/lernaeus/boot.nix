@@ -4,17 +4,15 @@
 # ZFS native encryption (aes-256-gcm, passphrase keylocation=prompt) at
 # the pool root, so a single passphrase unlocks every dataset.
 #
-# Remote unlock: an sshd runs in the initrd on port 2222 (mirrors medano
-# and lampadas). To unlock:
+# Remote unlock: systemd stage 1 runs an sshd on port 2222 (mirrors medano
+# and lampadas). The forced `systemctl default` command answers ZFS password
+# requests through systemd's agent and waits for boot:
 #
 #   ; ssh lernaeus-unlock      # Port 2222, see README.md
-#   # zpool import -a          # usually already imported
-#   # zfs load-key -a
 #   Enter passphrase for 'rpool':
-#   # killall zfs              # releases the askpass and lets boot proceed
 #
-# The local console will also prompt for the passphrase, so a keyboard +
-# monitor works too.
+# The local console also prompts for the passphrase, so a keyboard + monitor
+# works too.
 { hefe, ... }:
 
 {
@@ -41,6 +39,7 @@
     # and partlabels). by-id is the ZFS-recommended default for a single
     # consumer disk.
     zfs.devNodes = "/dev/disk/by-id";
+    zfs.requestEncryptionCredentials = true;
 
     loader = {
       systemd-boot = {
@@ -52,10 +51,7 @@
       efi.canTouchEfiVariables = true;
     };
 
-    # Bring the network up in the initrd via DHCP so the initrd sshd is
-    # reachable for remote unlock.
     kernelParams = [
-      "ip=dhcp"
       # Silence continuous "pcieport 0000:00:08.1: PME: Spurious native
       # interrupt!" log spam (~1 every 13s). This is a benign AMD Renoir/
       # Cezanne APU PME quirk on an internal USB/audio bridge - NOT an AER
@@ -67,11 +63,18 @@
     ];
 
     initrd = {
-      # Use the scripted (pre-systemd) initrd. The remote-unlock flow
-      # below relies on `network.postCommands` to drop the operator into
-      # the `zfs load-key` prompt, which systemd-stage-1 does not support.
-      # This matches the medano/lampadas unlock model.
-      systemd.enable = false;
+      # NixOS 26.11 removes scripted stage 1. DHCP now uses networkd instead
+      # of the former ip=dhcp kernel parameter.
+      systemd = {
+        enable = true;
+        network = {
+          enable = true;
+          networks."10-dhcp" = {
+            matchConfig.Name = [ "en*" "eth*" ];
+            networkConfig.DHCP = "ipv4";
+          };
+        };
+      };
 
       # Modules needed to see the NVMe disk and the wired NIC early.
       # availableKernelModules is refined by the generated
@@ -108,13 +111,10 @@
           # location on the installed system. Generate it during install
           # (see README.md) - DO NOT commit the private key.
           hostKeys = [ /etc/secrets/initrd/ssh_host_ed25519_key ];
-          authorizedKeys = hefe.users.hanemile.keys.all;
+          # Answer systemd's ZFS password requests and wait for boot. This
+          # replaces scripted stage 1's manual zfs load-key / killall flow.
+          authorizedKeys = map (key: ''command="systemctl default" ${key}'') hefe.users.hanemile.keys.all;
         };
-        # Drop the unlocker straight into the zfs load-key flow.
-        postCommands = ''
-          zpool import -a || true
-          echo "zfs load-key -a; killall zfs" >> /root/.profile
-        '';
       };
     };
   };
