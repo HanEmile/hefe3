@@ -30,7 +30,9 @@
 
   nix.gc = {
     automatic = true;
-    dates = "daily";
+    # Match the other VMs: frequent collection keeps deployment churn from
+    # filling the root disk, while retaining three days for rollbacks.
+    dates = "*:0/4:00";
     options = "--delete-older-than 3d";
   };
 

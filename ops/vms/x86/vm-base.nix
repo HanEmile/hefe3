@@ -132,10 +132,10 @@ in
   nix = {
     gc = {
       automatic = true;
-      # Daily: the nightly fleet-upgrade (02:00) pulls a fresh multi-GiB
-      # closure per VM; a weekly cadence let a single deploy wave fill the
-      # tiny 5-9 GiB roots to 100% (rss/sb/minecraft/... 2026-11-03).
-      dates = "daily";
+      # Every four hours: the nightly fleet-upgrade (02:00) pulls fresh
+      # multi-GiB closures. Daily-only collection still let these small roots
+      # fill between deploy waves. Retention stays at three days for rollback.
+      dates = "*:0/4:00";
       # The small appliances have 5-6 GiB roots where two generations of a
       # fat /nix/store barely fit. With nightly deploys, retaining a week of
       # generations pins several closures at once - three days still leaves
