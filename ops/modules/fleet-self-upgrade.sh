@@ -9,6 +9,7 @@
 set -uo pipefail
 
 STATE=${STATE:-/var/lib/fleet}
+# shellcheck source=fleet-migration-control.sh
 source "${FLEET_MIGRATION_CONTROL_LIB:-$(dirname "${BASH_SOURCE[0]}")/fleet-migration-control.sh}"
 LOG=$STATE/last-run.log
 

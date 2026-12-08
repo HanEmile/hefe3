@@ -18,6 +18,7 @@ set -uo pipefail
 # Shared lock with the controlled single-target migration runner. When no hold
 # or active run exists, behavior is unchanged. Any malformed/expired/stale hold
 # still stops automation until an owner reconciles it.
+# shellcheck source=fleet-migration-control.sh
 source "${FLEET_MIGRATION_CONTROL_LIB:-$(dirname "${BASH_SOURCE[0]}")/fleet-migration-control.sh}"
 
 # root@lampadas has no curated known_hosts; accept on first contact.
