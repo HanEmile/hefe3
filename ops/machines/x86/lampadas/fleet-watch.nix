@@ -3,13 +3,12 @@
 # Two timers, born from the 2026-11-15 self-recovery review:
 #
 #   */3min  medano-watch   If medano is reachable on its MAIN sshd (:22) ->
-#                          healthy. If only the INITRD sshd (:2222, fleet
-#                          key) answers -> medano sits at the ZFS prompt
-#                          (out-of-band reboot: power cut, panic,
-#                          generation-canary rollback - the nightly
-#                          fleet-upgrade flow is not the only reboot source)
-#                          -> feed grave+rpool passphrases, one ssh per pool,
-#                          killall zfs, wait for the main sshd.
+#                          healthy. If its INITRD sshd is reachable on :2222
+#                          -> medano sits at the ZFS prompt (out-of-band
+#                          reboot: power cut, panic, generation-canary rollback
+#                          - the nightly fleet-upgrade flow is not the only
+#                          reboot source) -> answer systemd's ask-password
+#                          protocol over a forced TTY and wait for the main sshd.
 #                          Unreachable at all for >10min -> alert.
 #
 #   */5min  fleet-sentry   The medano-independent last-resort alert: every
@@ -79,10 +78,10 @@ EOF
       fi
 
       # ------------------------- initrd? then unlock --------------------------
-      if ssh -o BatchMode=yes -o ConnectTimeout=8 \
-             -o StrictHostKeyChecking=accept-new \
-             -o UserKnownHostsFile="$INITRD_KH" \
-             -i "$KEY" -p 2222 "root@$MEDANO" true 2>/dev/null; then
+      # Probe the port rather than running a command here: every authorized key
+      # now forces `systemctl default`, so an SSH "health command" would itself
+      # wait for boot to finish instead of answering with an exit status.
+      if nc -z -w 3 "$MEDANO" 2222 2>/dev/null; then
         echo "medano INITRD sshd alive - medano sits at the ZFS prompt, unlocking"
         PASS=$(cat "$PASS_FILE" 2>/dev/null)
         if [ -z "$PASS" ] || [ "$PASS" = REPLACE_ME ]; then
@@ -90,27 +89,15 @@ EOF
                 "fleet_medano_zfs_passphrase is empty/REPLACE_ME - manual unlock needed (ssh root@$MEDANO -p 2222)"
           exit 1
         fi
-        # same trick as fleet-upgrade.sh: ONE ssh session PER POOL (glibc
-        # getpass drains a shared pipe otherwise, 2026-11-11).
-        ok=yes
-        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
-            -o UserKnownHostsFile="$INITRD_KH" -i "$KEY" -p 2222 root@"$MEDANO" \
-            'zpool import -a || true' 2>&1 || true
-        for pool in grave rpool; do
-          if ! printf '%s\n' "$PASS" | ssh -o ConnectTimeout=10 \
+        # Systemd stage 1 uses its ask-password protocol. Both pools use the
+        # same passphrase; systemctl default watches requests and exits once
+        # initrd.target is reached. Do not use the old zfs load-key/killall flow.
+        if ! printf '%s\n' "$PASS" "$PASS" | ssh -tt -o ConnectTimeout=10 \
                  -o StrictHostKeyChecking=accept-new \
                  -o UserKnownHostsFile="$INITRD_KH" -i "$KEY" -p 2222 root@"$MEDANO" \
-                 "zfs load-key $pool" 2>&1; then
-            echo "zfs load-key $pool FAILED"
-            ok=no
-          fi
-        done
-        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
-            -o UserKnownHostsFile="$INITRD_KH" -i "$KEY" -p 2222 root@"$MEDANO" \
-            'killall zfs || true' 2>&1 || true
-        if [ "$ok" != yes ]; then
+                 'systemctl default' 2>&1; then
           email "medano ZFS unlock FAILED" \
-                "key load failed for a pool - manual unlock needed (ssh root@$MEDANO -p 2222)"
+                "systemd initrd unlock failed - manual unlock needed (ssh root@$MEDANO -p 2222)"
           exit 1
         fi
         # wait for the real system
