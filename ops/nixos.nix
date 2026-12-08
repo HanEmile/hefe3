@@ -169,6 +169,7 @@ let
         machineName # //ops/machines/x86/<name>/default.nix
         nixVirtModule # virtualisation
         agenix # secrets
+        ./modules/postgresql-resilience.nix
         { nixpkgs.pkgs = pkgs; }
         nixosVexModule # OpenVEX feed (system.build.vexFeed)
       ] ++ extraModules;
