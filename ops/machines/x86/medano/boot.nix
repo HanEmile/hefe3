@@ -18,6 +18,9 @@
     # This pool has a single owner; avoid force-importing a pool that was not
     # exported cleanly and adopt the safe NixOS 26.11 default explicitly.
     zfs.forceImportRoot = false;
+    # grave is not needed for /, so NixOS cannot infer it from fileSystems.
+    # Import and unlock it in initrd as well; it backs the NFS media libraries.
+    zfs.extraPools = [ "grave" ];
 
     kernelModules = [
       "nvme"
@@ -41,6 +44,27 @@
             dns = [ "8.8.8.8" "8.8.4.4" ];
             linkConfig.RequiredForOnline = "routable";
           };
+        };
+
+        # extraPools creates the stage-2 import unit. Pull the same unit into
+        # initrd as well so unattended unlock receives grave's key prompt before
+        # switching root, rather than leaving every NFS dataset locked.
+        services.zfs-import-grave = {
+          description = "Import ZFS pool grave";
+          requiredBy = [ "initrd.target" "zfs-import.target" ];
+          after = [
+            "systemd-modules-load.service"
+            "systemd-ask-password-console.service"
+          ];
+          before = [ "initrd.target" "shutdown.target" "zfs-import.target" ];
+          conflicts = [ "shutdown.target" ];
+          unitConfig.DefaultDependencies = false;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            Environment = "ZFS_FORCE=";
+          };
+          script = config.systemd.services.zfs-import-grave.script;
         };
 
         # Preserve the pre-mount SYSINIT rollback from scripted stage 1. The
@@ -90,10 +114,9 @@
           # a different port for ssh is useful (assuming the same host has also a regular sshd running)
           port = 2222;
           # hostKeys paths must be unquoted strings, otherwise you'll run into issues with boot.initrd.secrets
-          # the keys are copied to initrd from the path specified; multiple keys can be set
-          # you can generate any number of host keys using
-          # Generating public/private ed25519 key pair.
-          hostKeys = [ /medano_host_ed25519_key ];
+          # Keep the separate initrd identity on /keep so the SYSINIT rollback
+          # cannot erase it. Never substitute the normal sshd host key here.
+          hostKeys = [ /keep/etc/ssh/initrd_ed25519_key ];
           # systemctl default answers queued ZFS passphrase prompts through
           # systemd's ask-password agent and waits for boot to finish.
           authorizedKeys = map (key: ''command="systemctl default" ${key}'') (

@@ -9,7 +9,9 @@
 set -uo pipefail
 
 STATE=${STATE:-/var/lib/fleet}
-# shellcheck source=fleet-migration-control.sh
+# FLEET_MIGRATION_CONTROL_LIB is injected by writeShellApplication; static
+# analysis cannot follow the generated Nix store path.
+# shellcheck disable=SC1090,SC1091
 source "${FLEET_MIGRATION_CONTROL_LIB:-$(dirname "${BASH_SOURCE[0]}")/fleet-migration-control.sh}"
 LOG=$STATE/last-run.log
 

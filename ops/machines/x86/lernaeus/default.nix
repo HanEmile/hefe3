@@ -156,7 +156,7 @@
   # identity to use when connecting as the substituter. The build-pull key
   # was generated at /root/.ssh/id_ed25519 during bring-up.
   programs.ssh.knownHosts."medano.emile.space".publicKey =
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDo2MqY7BD6rd/L3UURx/2kTuHMC7V7WmW74bCsejChq";
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINLwezjnfIbL3zp5GDz/DPkVTVlYxuAurb1SW6tW3Bav";
 
   environment.systemPackages = with pkgs; [
     vim

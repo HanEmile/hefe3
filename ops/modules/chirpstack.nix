@@ -46,6 +46,32 @@ let
 
   pgPkg = config.services.postgresql.package;
 
+  # gRPC 1.81 uses http2.TrailerPrefix, added in x/net 0.55. Backport
+  # upstream's dependency bump: 4.19.0 still selects the incompatible 0.54.
+  restApiPackage =
+    let base = pkgs.chirpstack-rest-api;
+    in pkgs.buildGoModule (finalAttrs: {
+      inherit (base) pname version src ldflags meta;
+      postPatch = ''
+        HOME=$TMPDIR go mod edit \
+          -require=golang.org/x/crypto@v0.55.0 \
+          -require=golang.org/x/mod@v0.38.0 \
+          -require=golang.org/x/net@v0.58.0 \
+          -require=golang.org/x/sync@v0.22.0 \
+          -require=golang.org/x/sys@v0.47.0 \
+          -require=golang.org/x/term@v0.45.0 \
+          -require=golang.org/x/text@v0.41.0 \
+          -require=golang.org/x/tools@v0.48.0
+      '';
+      overrideModAttrs = oldMod: {
+        postPatch = (oldMod.postPatch or "") + ''
+          HOME=$TMPDIR go mod edit -require=golang.org/x/net@v0.58.0
+          HOME=$TMPDIR go mod tidy
+        '';
+      };
+      vendorHash = "sha256-ug+CjtXeAIkjVTsTBO93AUbOAwODYwR8jlxJQKKOyIk=";
+    });
+
   # --- chirpstack-gateway-bridge (Semtech UDP 1701/udp -> MQTT 1883) ---
   gatewayBridgeConfig = pkgs.writeText "chirpstack-gateway-bridge.toml" ''
     [general]
@@ -434,7 +460,7 @@ in
       wants = [ "podman-chirpstack.service" ];
       serviceConfig = {
         Type = "simple";
-        ExecStart = "${pkgs.chirpstack-rest-api}/bin/chirpstack-rest-api -server 127.0.0.1:${toString cfg.web.port} -bind 127.0.0.1:8091 -insecure";
+        ExecStart = "${restApiPackage}/bin/chirpstack-rest-api -server 127.0.0.1:${toString cfg.web.port} -bind 127.0.0.1:8091 -insecure";
         Restart = "on-failure";
         RestartSec = "5s";
         DynamicUser = true;

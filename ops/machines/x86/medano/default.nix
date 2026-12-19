@@ -49,6 +49,27 @@ in
     checkFailedUnits = false;
   };
 
+  # The activation snippets also run in initrd, where the normal host identities
+  # are deliberately unavailable. Decrypt again after the real root and /keep
+  # are mounted so secrets exist even when initrd could not install them.
+  systemd.services.agenix-install-secrets = {
+    description = "Install agenix secrets from persistent host identities";
+    wantedBy = [ "sysinit.target" ];
+    after = [ "local-fs.target" ];
+    before = [ "sysinit.target" ];
+    unitConfig.DefaultDependencies = false;
+    path = [ pkgs.mount ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      ${config.system.activationScripts.agenixNewGeneration.text}
+      ${config.system.activationScripts.agenixInstall.text}
+      ${config.system.activationScripts.agenixChown.text}
+    '';
+  };
+
   # machine.slice is implicit in systemd (no unit file shipped), so defining
   # it outright is safe and collects every guest under these limits.
   # Default weight elsewhere is 100. Under full contention the ~27 guests
@@ -306,6 +327,23 @@ in
   services = {
     openssh = {
       enable = true;
+      # / is rolled back to SYSINIT during boot. Keep the existing identities
+      # on /keep so host keys and agenix recipients remain stable across boots.
+      hostKeys = [
+        {
+          path = "/keep/etc/ssh/ssh_host_rsa_key";
+          type = "rsa";
+          bits = 4096;
+        }
+        {
+          path = "/keep/etc/ssh/ssh_host_ed25519_key";
+          type = "ed25519";
+        }
+        {
+          path = "/keep/etc/ssh/ssh_host_mldsa44_ed25519_key";
+          type = "mldsa44-ed25519";
+        }
+      ];
       ports = [
         22
         2222

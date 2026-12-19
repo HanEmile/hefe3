@@ -150,7 +150,18 @@ in
     # events per day (~6-11k/day observed late May 2026), keeping the
     # NIC in a near-continuous TX timeout / reset cycle. The vendor
     # driver r8168 doesn't hit this on the same hardware.
-    extraModulePackages = [ config.boot.kernelPackages.r8168 ];
+    # Backport nixpkgs#576650 until it reaches nixos-26.11: modern module
+    # aggregation requires the .ko.cer emitted by Kbuild modules_install.
+    extraModulePackages = [
+      (config.boot.kernelPackages.r8168.overrideAttrs (old: {
+        makeFlags = old.makeFlags ++ [
+          "INSTALL_MOD_PATH=${placeholder "out"}"
+          "INSTALL_MOD_DIR=kernel/drivers/net/wireless/realtek/r8168"
+        ];
+        installTargets = [ "modules_install" ];
+        installPhase = null;
+      }))
+    ];
     blacklistedKernelModules = [ "r8169" ];
 
     # r8168 module options. After the r8169 -> r8168 swap and disabling
@@ -180,7 +191,7 @@ in
           };
         };
         contents."/etc/medano_pull_known_hosts".source = pkgs.writeText "medano-pull-known-hosts" ''
-          95.217.35.60 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDo2MqY7BD6rd/L3UURx/2kTuHMC7V7WmW74bCsejChq
+          95.217.35.60 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINLwezjnfIbL3zp5GDz/DPkVTVlYxuAurb1SW6tW3Bav
         '';
         storePaths = [ "${pkgs.systemd}/lib/systemd/systemd-reply-password" ];
 

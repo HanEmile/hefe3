@@ -30,9 +30,8 @@
 #
 # - api.github.com is unreachable from here, and bun resolves github: deps
 #   through the GitHub API. patchedSrc rewrites the ghostty-web github: dep
-#   to the equivalent codeload tarball URL (lockfile format verified against
-#   bun 1.4.2: spec id is the full URL, integrity is the codeload tarball's
-#   sha512, patchedDependencies keys track the new spec id). Since
+#   to the equivalent codeload tarball URL (spec id is the full URL and
+#   integrity is the codeload tarball's sha512). Since
 #   upstream's nix/node_modules.nix builds its own src, a patched variant is
 #   vendored in ./node_modules.nix; nix/opencode.nix itself is still taken
 #   from the tarball. On version bumps, check whether the ghostty-web
@@ -45,23 +44,23 @@
 # configuration unchanged and auto-migrates it; manual field renames are
 # documented at https://opencode.ai/v2/docs/migrate-v1/
 let
-  version = "2.0.29";
+  version = "2.5.1";
 
   src = fetchFromGitHub {
     owner = "anomalyco";
     repo = "opencode";
     tag = "v${version}";
-    hash = "sha256-qfT8gQCyGahr5v7v95wNArXrBOAnfQZja1WyJkaCpJI=";
+    hash = "sha256-X+eH+8sXI22E69d5zDWLtISmPag/T/32Q8qt7euEM2c=";
   };
 
-  ghosttyWebRev = "83c0a07b8628b748aed073b232cb4b52a6ca11c1";
+  ghosttyWebRev = "e91e38a9ceb13c566ddfa15185a9393849f712a9";
   ghosttyWebUrl = "https://codeload.github.com/anomalyco/ghostty-web/tar.gz/${ghosttyWebRev}";
 
   # Release tarball with the ghostty-web dep rewritten from github:
   # shorthand (resolves via api.github.com, unreachable here) to the
-  # codeload tarball URL. The three bun.lock edits cover: workspace dep
-  # specs (full rev), the packages-index entry incl. integrity of the
-  # codeload tarball, and the patchedDependencies key.
+  # codeload tarball URL. The two bun.lock edits cover the workspace dep
+  # specs (full rev) and the packages-index entry incl. integrity of the
+  # codeload tarball.
   patchedSrc = runCommand "opencode-${version}-src" { } ''
     cp -R ${src} $out
     chmod -R u+w $out
@@ -69,18 +68,15 @@ let
     substituteInPlace \
       $out/bun.lock \
       $out/packages/app/package.json \
-      $out/packages/gui-extensions/package.json \
+      $out/packages/gui-plugins/package.json \
       --replace-fail \
         "github:anomalyco/ghostty-web#${ghosttyWebRev}" \
         "${ghosttyWebUrl}"
 
     substituteInPlace $out/bun.lock \
       --replace-fail \
-        '["ghostty-web@github:anomalyco/ghostty-web#83c0a07", {}, "anomalyco-ghostty-web-83c0a07", "sha512-Lf2v1agHkVUpMpHBWWuCZrhOEmcwwin5/Hboc9rZwQ7/CKkIh5rU1r1CvfLlhkMoFv+ed8z52RZ8hkzGZZj3MQ=="]' \
-        '["ghostty-web@${ghosttyWebUrl}", {}, "sha512-yjn1vfQRVFt6k2/yyIyKyxPY+LKaB7Y33cTzhPv+1wpDMdqPdJE6uoCXORb6VIXgrPb4R8vi71M2G6/aN3g/CQ=="]' \
-      --replace-fail \
-        '"ghostty-web@github:anomalyco/ghostty-web#83c0a07":' \
-        '"ghostty-web@${ghosttyWebUrl}":'
+        '["ghostty-web@github:anomalyco/ghostty-web#e91e38a", {}, "anomalyco-ghostty-web-e91e38a", "sha512-EUTn6D7Pc61P8EA4qFiy1KNXW8ORr23mkerDdyZR6ngDh0do/m1QP++t/uzzw6kRpxMes1gRifxjbTvdU7w++Q=="]' \
+        '["ghostty-web@${ghosttyWebUrl}", {}, "sha512-kSmwh5cyPGzbnNekRyjHa30PFOwjHQ/KZ6fw5ah81G+XuLW3InvjKTa+z5S4X6+QQOxJ5leRgVBX1+swkWDDkA=="]'
   '';
 
   # nixpkgs rev (and thereby bun) pinned by the release itself.
@@ -100,8 +96,8 @@ let
   bun = upstreamNixpkgs.bun;
 
   # Per-platform node_modules FOD hashes for THIS build (patched ghostty-web
-  # dep + bun-1.4.2 resolution), not the values from nix/hashes.json: those
-  # don't reproduce in this environment. Hashes for the other platforms can
+  # dep + release-pinned bun resolution), not the values from nix/hashes.json:
+  # those don't reproduce in this environment. Hashes for other platforms can
   # be harvested from any darwin host via passthru.nodeModulesFor, e.g.:
   #
   #   nix-build -E 'let h = import ./default.nix { };
@@ -112,9 +108,9 @@ let
   #
   # and pasting the hash from the fixed-output mismatch error in here.
   nodeModulesHashes = {
-    "aarch64-darwin" = "sha256-m/8AABYJ0Tc02OJsrMD7TgnqwRWdsxgwTw4hdLmcrL0=";
-    "aarch64-linux" = "sha256-l21E8qLDScqFH1n9etzg9sbqn8hawFIW9PuGck6MrSo=";
-    "x86_64-linux" = "sha256-amnWnuX53EvQ+y858Fq/QVtpW4MXdS7hqDdXJsn+pX4=";
+    "aarch64-darwin" = "sha256-dOHHmnGIhg0O4Yyy4WzyzUb4C6ZRMhj5OO5EeEI+a5I=";
+    "aarch64-linux" = "sha256-xIg1VcohPECZIZJnF4dzotanpo9Zo4vvCevifm0Np9Y=";
+    "x86_64-linux" = "sha256-zElmy/+MfIgkjyhByw7e9rNbbcCG6EgER34H1P+C2lc=";
   };
 
   mkNodeModules =
@@ -123,7 +119,7 @@ let
       {
         inherit bun;
         # Baked into OPENCODE_VERSION (upstream uses the git rev or "dirty",
-        # which a tarball can't provide); "release" yields 2.0.29+release.
+        # which a tarball can't provide); "release" yields 2.5.1+release.
         rev = "release";
         srcFull = patchedSrc;
         scriptsDir = src + "/nix/scripts";

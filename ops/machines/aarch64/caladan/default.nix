@@ -149,7 +149,7 @@
   # builders without hanging on the host key verification prompt.
   programs.ssh.knownHosts = {
     "medano.emile.space" = {
-      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDo2MqY7BD6rd/L3UURx/2kTuHMC7V7WmW74bCsejChq";
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINLwezjnfIbL3zp5GDz/DPkVTVlYxuAurb1SW6tW3Bav";
     };
     lernaeus = {
       hostNames = [ "lernaeus" "lernaeus.pinto-pike.ts.net" "192.168.1.79" "100.122.98.27" ];

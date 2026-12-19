@@ -1,12 +1,14 @@
 (meta
   (tag "project")
   (published "2026-11-14")
-  (modified "2026-11-15")
+  (modified "2026-12-18")
   (author "Emile")
   (info "tag")
 )
 
-# lorahal: my LoRa gateway work, but as a library
+# lorahal
+
+My LoRa gateway work, but as a library
 
 | The R11e-LR8 is a miniPCIe LoRaWAN concentrator card by MikroTik, built around the Semtech SX1301 baseband chip and two SX1257 radio frontends. The marketing says: put it in a RouterBoard, run RouterOS. The forums say: desolder, wire the SPI pins to your Raspberry Pi, hope. Both of those turn out to be outdated. The card I have on my desk has an STM32 microcontroller on board, and that STM32 does USB. On a two euro mPCIe-to-USB adapter, the card shows up as a plain serial device. It works in any machine with a USB port. This post is about what it took to drive it properly, and about the Go library that came out of it: github.com/HanEmile/lorahal.
 

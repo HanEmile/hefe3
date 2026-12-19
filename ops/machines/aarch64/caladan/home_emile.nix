@@ -201,6 +201,11 @@ in
         fi
       '';
 
+      profileExtra = ''
+        # Added by OrbStack: command-line tools and integration
+        source ~/.orbstack/shell/init.zsh 2>/dev/null || :
+      '';
+
       initContent = lib.mkOrder 550 ''
         ${builtins.readFile ./session_variables.zsh}
 
@@ -363,6 +368,7 @@ in
     curl
     wireguard-tools
     tailscale
+    lulu
 
     # rss
     # yarr
@@ -470,7 +476,6 @@ in
     (pkgs.callPackage hefe.ops.pkgs.nntpd { })
 
     # games
-    (pkgs.callPackage hefe.ops.pkgs.cataclysm { })
     # Official Mojang launcher. Its core self-updates under
     # ~/Library/Application Support/minecraft, outside the app bundle.
     (pkgs.callPackage (hefe.path + "/ops/pkgs/minecraft-client/package.nix") { })
